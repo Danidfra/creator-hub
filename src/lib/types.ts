@@ -22,7 +22,20 @@ export interface NostrFilter {
 }
 
 /**
- * Home page data models
+ * Publishing utilities
+ */
+export interface PublishResult {
+  ok: boolean;
+  eventId?: string;
+  error?: Error;
+}
+
+export interface NostrPublisher {
+  publish(event: NostrEvent): Promise<PublishResult>;
+}
+
+/**
+ * Raw Nostr profile (kind 0)
  */
 export interface ArtistProfile {
   pubkey: string;
@@ -34,6 +47,29 @@ export interface ArtistProfile {
   website?: string;
   nip05?: string;
   lud16?: string;
+}
+
+/**
+ * UI-friendly Creator Profile
+ */
+export interface CreatorProfile {
+  pubkey: string;
+  name: string;
+  tagline: string;
+  bio: string;
+  avatar: string;
+  roles: string[];
+  socialLinks: {
+    type: "website" | "twitter" | "instagram" | "youtube" | "tiktok" | "nostr" | "custom";
+    label: string;
+    url: string;
+  }[];
+  timeline: {
+    id: string;
+    year: string;
+    title: string;
+    description?: string;
+  }[];
 }
 
 export interface WorkSummary {
@@ -132,7 +168,7 @@ export interface HomeData {
   isLoading: boolean;
   isError: boolean;
   error?: Error;
-  profile: ArtistProfile | null;
+  profile: CreatorProfile | null;
   featuredWorks: WorkSummary[];
   latestWorks: WorkSummary[];
   latestUpdates: UpdateNote[];
@@ -147,6 +183,124 @@ export interface UseHomeDataResult extends HomeData {
 }
 
 /**
+ * Publishing input types
+ */
+export interface NewWorkInput {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  coverImage?: string;
+  releaseDate?: string;
+  category: "music" | "art" | "video" | "project";
+  tags?: string[];
+  featured?: boolean;
+}
+
+export interface NewCreativeItemInput {
+  title: string;
+  type: "lyrics" | "script" | "text";
+  content: string;
+  tags?: string[];
+}
+
+export interface NewMoodboardInput {
+  title: string;
+  description?: string;
+  images: { url: string; label?: string }[];
+}
+
+export interface NewGearItemInput {
+  name: string;
+  category: string;
+  description?: string;
+  image?: string;
+}
+
+export interface NewUpdateInput {
+  content: string;
+  badge?: string;
+}
+
+export interface NewQuestionInput {
+  question: string;
+}
+
+export interface NewFanMessageInput {
+  content: string;
+}
+
+export interface NewPollInput {
+  question: string;
+  options: string[];
+  endDate?: number;
+}
+
+export interface VoteOnPollInput {
+  pollId: string;
+  optionKey: string;
+}
+
+/**
+ * Error handling utility
+ */
+export function toError(e: unknown): Error {
+  if (e instanceof Error) return e;
+  if (typeof e === "string") return new Error(e);
+  return new Error("Unknown error");
+}
+
+/**
+ * Profile mapping utility
+ */
+export function mapArtistProfileToCreatorProfile(profile: ArtistProfile): CreatorProfile {
+  const aboutLines = profile.about?.split('\n') || [];
+  const tagline = aboutLines[0] || '';
+  const bio = aboutLines.slice(1).join('\n').trim() || profile.about || '';
+
+  // Extract social links from website field and potential custom tags
+  const socialLinks: CreatorProfile['socialLinks'] = [];
+
+  if (profile.website) {
+    socialLinks.push({
+      type: 'website',
+      label: 'Website',
+      url: profile.website,
+    });
+  }
+
+  // Extract roles from about text or use defaults
+  const roles: string[] = [];
+  const aboutLower = profile.about?.toLowerCase() || '';
+
+  if (aboutLower.includes('music') || aboutLower.includes('musician') || aboutLower.includes('artist')) {
+    roles.push('musician');
+  }
+  if (aboutLower.includes('producer') || aboutLower.includes('production')) {
+    roles.push('producer');
+  }
+  if (aboutLower.includes('video') || aboutLower.includes('filmmaker')) {
+    roles.push('video creator');
+  }
+  if (aboutLower.includes('art') || aboutLower.includes('artist') || aboutLower.includes('designer')) {
+    roles.push('visual artist');
+  }
+  if (aboutLower.includes('comedian') || aboutLower.includes('comedy')) {
+    roles.push('comedian');
+  }
+
+  return {
+    pubkey: profile.pubkey,
+    name: profile.displayName || profile.name,
+    tagline,
+    bio,
+    avatar: profile.picture || '',
+    roles,
+    socialLinks,
+    timeline: [], // Will be populated from dedicated events later
+  };
+}
+
+/**
  * Internal store state
  */
 export interface HomeStoreState {
@@ -157,6 +311,7 @@ export interface HomeStoreState {
   moodboardsById: Record<string, MoodboardPreview>;
   gearById: Record<string, GearItem>;
   pollsById: Record<string, FanHubPreview['activePoll']>;
+  pollEventsById: Record<string, NostrEvent>; // poll ID -> poll event
   pollVotesById: Record<string, NostrEvent[]>; // poll ID -> vote events
   questionsById: Record<string, FanHubPreview['latestQuestion']>;
   fanMessagesById: Record<string, FanHubPreview['latestFanMessage']>;

@@ -1,4 +1,4 @@
-import type { NostrEvent, NostrFilter } from './types';
+import type { NostrEvent, NostrFilter, PublishResult, NostrPublisher } from './types';
 
 /**
  * Nostr client subscription handlers
@@ -173,6 +173,40 @@ export class NostrClient {
   }
 
   /**
+   * Publish an event
+   */
+  async publish(event: NostrEvent): Promise<PublishResult> {
+    if (this.ws?.readyState !== WebSocket.OPEN) {
+      return {
+        ok: false,
+        error: new Error('WebSocket is not connected'),
+      };
+    }
+
+    try {
+      const message = JSON.stringify(['EVENT', event]);
+      this.ws.send(message);
+      
+      return {
+        ok: true,
+        eventId: event.id,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error as Error,
+      };
+    }
+  }
+
+  /**
+   * Generate subscription ID
+   */
+  private generateSubId(): string {
+    return `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  }
+
+  /**
    * Schedule reconnection
    */
   private scheduleReconnect(): void {
@@ -186,13 +220,6 @@ export class NostrClient {
         console.error('[Nostr] Reconnection failed:', error);
       });
     }, 3000);
-  }
-
-  /**
-   * Generate subscription ID
-   */
-  private generateSubId(): string {
-    return `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   }
 
   /**
@@ -215,7 +242,7 @@ export class NostrClient {
 /**
  * Multi-relay client pool
  */
-export class NostrPool {
+export class NostrPool implements NostrPublisher {
   private clients = new Map<string, NostrClient>();
 
   constructor(private relayUrls: string[]) {
@@ -279,6 +306,45 @@ export class NostrPool {
     }
 
     return events;
+  }
+
+  /**
+   * Publish an event to all relays
+   */
+  async publish(event: NostrEvent): Promise<PublishResult> {
+    const promises = Array.from(this.clients.values()).map((client) =>
+      client.publish(event)
+    );
+
+    const results = await Promise.allSettled(promises);
+    
+    // Check if at least one relay succeeded
+    let successCount = 0;
+    let lastError: Error | undefined;
+
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
+        if (result.value.ok) {
+          successCount++;
+        } else if (result.value.error) {
+          lastError = result.value.error;
+        }
+      } else {
+        lastError = result.reason as Error;
+      }
+    }
+
+    if (successCount > 0) {
+      return {
+        ok: true,
+        eventId: event.id,
+      };
+    }
+
+    return {
+      ok: false,
+      error: lastError || new Error('Failed to publish to any relay'),
+    };
   }
 
   /**

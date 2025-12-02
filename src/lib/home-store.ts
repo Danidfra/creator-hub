@@ -40,6 +40,7 @@ class HomeStore {
       moodboardsById: {},
       gearById: {},
       pollsById: {},
+      pollEventsById: {},
       pollVotesById: {},
       questionsById: {},
       fanMessagesById: {},
@@ -76,7 +77,7 @@ class HomeStore {
    */
   release(): void {
     this.refCount--;
-    
+
     if (this.refCount <= 0) {
       this.refCount = 0;
       // Keep subscription alive for 30 seconds after last user
@@ -125,31 +126,31 @@ class HomeStore {
     const filters: NostrFilter[] = [
       // Profile
       { kinds: [0], authors: [artistPubkey], limit: 1 },
-      
+
       // Works
       { kinds: [31001], authors: [artistPubkey], limit: 24 },
-      
+
       // Moodboards
       { kinds: [31002], authors: [artistPubkey], limit: 4 },
-      
+
       // Gear
       { kinds: [31003], authors: [artistPubkey], limit: 4 },
-      
+
       // Updates/news
       { kinds: [1], authors: [artistPubkey], '#t': ['update', 'news'], limit: 10 },
-      
+
       // Creative Lab (long-form)
       { kinds: [30023], authors: [artistPubkey], limit: 12 },
-      
+
       // Polls
       { kinds: [34189], authors: [artistPubkey], limit: 3 },
-      
+
       // Poll votes (we'll fetch these for active polls)
       { kinds: [8879], '#t': ['poll-vote'], limit: 100 },
-      
+
       // Q&A
       { kinds: [1], '#t': ['qa', 'question'], limit: 10 },
-      
+
       // Fan messages
       { kinds: [1], '#t': ['fan-wall', 'message'], limit: 10 },
     ];
@@ -250,11 +251,12 @@ class HomeStore {
         }
 
         case 34189: {
-          // Poll question - we'll process votes separately
+          // Poll question
           const pollId = event.id;
           const votes = this.state.pollVotesById[pollId] || [];
           const poll = parsePoll(event, votes);
           if (poll) {
+            this.state.pollEventsById[pollId] = event;
             this.state.pollsById[poll.id] = poll;
             this.notifyListeners();
           }
@@ -272,11 +274,15 @@ class HomeStore {
             this.state.pollVotesById[pollId].push(event);
 
             // Recompute poll with new votes
-            if (this.state.pollsById[pollId]) {
-              // We need the original poll event - for simplicity, re-fetch or track it
-              // For now, just mark that we have new votes
-              this.notifyListeners();
+            const pollEvent = this.state.pollEventsById[pollId];
+            if (pollEvent) {
+              const votes = this.state.pollVotesById[pollId];
+              const poll = parsePoll(pollEvent, votes);
+              if (poll) {
+                this.state.pollsById[poll.id] = poll;
+              }
             }
+            this.notifyListeners();
           }
           break;
         }
@@ -332,7 +338,7 @@ class HomeStore {
     if (!this.config) return;
 
     this.setState({ isLoading: true, isError: false, error: undefined });
-    
+
     // Reconnect and resubscribe
     await this.setupSubscription();
   }
@@ -342,7 +348,7 @@ class HomeStore {
    */
   private cleanup(): void {
     console.log('[HomeStore] Cleaning up...');
-    
+
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;

@@ -1,6 +1,6 @@
 import { useSyncExternalStore, useEffect, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
-import type { UseHomeDataResult, FanHubPreview } from '@/lib/types';
+import type { UseHomeDataResult, FanHubPreview, ArtistProfile, CreatorProfile, mapArtistProfileToCreatorProfile } from '@/lib/types';
 
 /**
  * Configuration - in a real app, this would come from settings or environment
@@ -99,25 +99,16 @@ export function useHomeData(): UseHomeDataResult {
       .sort((a, b) => b.createdAt - a.createdAt)[0],
   };
 
-  // Map profile to artist profile
-  const artistProfile = profile
-    ? {
-        pubkey: profile.pubkey,
-        name: profile.name || 'Unknown Artist',
-        tagline: profile.about?.split('\n')[0] || 'Artist and Creator',
-        bio: profile.about || '',
-        avatar: profile.picture || '',
-        roles: [], // Could derive from profile metadata
-        socialLinks: [], // Could derive from profile metadata
-        timeline: [], // Would need separate events
-      }
+  // Map profile to creator profile
+  const creatorProfile: CreatorProfile | null = profile
+    ? mapArtistProfileToCreatorProfile(profile)
     : null;
 
   return {
     isLoading,
     isError,
     error,
-    profile: artistProfile,
+    profile: creatorProfile,
     featuredWorks,
     latestWorks,
     latestUpdates,
