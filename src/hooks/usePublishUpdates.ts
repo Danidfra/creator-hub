@@ -1,13 +1,13 @@
 import { useState, useCallback } from 'react';
 import { NostrPool } from '@/lib/nostr-client';
 import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
-import type { 
-  NewUpdateInput, 
-  NewQuestionInput, 
+import type {
+  NewUpdateInput,
+  NewQuestionInput,
   NewFanMessageInput,
-  PublishResult, 
-  toError 
+  PublishResult
 } from '@/lib/types';
+import { toError } from '@/lib/types';
 
 const RELAYS = [
   'wss://relay.damus.io',
