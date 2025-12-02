@@ -6,7 +6,7 @@ import type {
   VoteOnPollInput,
   PublishResult
 } from '@/lib/types';
-import { toError } from '@/lib/types';
+import { toError } from '@/lib/error-utils';
 
 const RELAYS = [
   'wss://relay.damus.io',

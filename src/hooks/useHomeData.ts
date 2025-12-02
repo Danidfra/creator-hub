@@ -1,7 +1,7 @@
 import { useSyncExternalStore, useEffect, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
+import { mapArtistProfileToCreatorProfile } from '@/lib/profile-utils';
 import type { UseHomeDataResult, FanHubPreview, ArtistProfile, CreatorProfile } from '@/lib/types';
-import { mapArtistProfileToCreatorProfile } from '@/lib/types';
 
 /**
  * Configuration - in a real app, this would come from settings or environment

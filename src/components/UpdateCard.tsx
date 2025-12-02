@@ -8,11 +8,19 @@ interface UpdateCardProps {
 }
 
 export function UpdateCard({ update }: UpdateCardProps) {
-  const formattedDate = new Date(update.createdAt * 1000).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  // Ensure we have a valid timestamp
+  const timestamp = update.createdAt && !isNaN(update.createdAt) ? update.createdAt : Date.now() / 1000;
+  const date = new Date(timestamp * 1000);
+
+  // Validate the date
+  const isValidDate = !isNaN(date.getTime());
+  const formattedDate = isValidDate
+    ? date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : 'Unknown date';
 
   return (
     <Card className="group hover:shadow-lg hover:shadow-primary/5 transition-all hover:border-primary/20">
@@ -21,7 +29,7 @@ export function UpdateCard({ update }: UpdateCardProps) {
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Calendar className="h-4 w-4" />
-              <time dateTime={new Date(update.createdAt * 1000).toISOString()}>{formattedDate}</time>
+              <time dateTime={isValidDate ? date.toISOString() : ''}>{formattedDate}</time>
             </div>
             {update.badge && (
               <Badge variant="secondary" className="text-xs shrink-0">
