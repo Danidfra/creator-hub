@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { WorkCard } from '@/components/WorkCard';
 import { UpdateCard } from '@/components/UpdateCard';
 import { CreativeLabCard } from '@/components/CreativeLabCard';
 import { SocialLinks } from '@/components/SocialLinks';
+import { useHomeData } from '@/hooks/useHomeData';
 import {
   ArrowRight,
   MessageCircle,
@@ -13,21 +15,53 @@ import {
   Heart,
   BarChart3,
   Sparkles,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
-import {
-  mockProfile,
-  mockFeaturedWorks,
-  mockLatestWorks,
-  mockUpdates,
-  mockCreativeLabHighlights,
-  mockMoodboard,
-  mockGear,
-  mockLatestQuestion,
-  mockLatestFanMessage,
-  mockActivePoll,
-} from '@/lib/mockData';
+import { mockProfile } from '@/lib/mockData';
 
 export function Home() {
+  const {
+    isLoading,
+    isError,
+    error,
+    profile,
+    featuredWorks,
+    latestWorks,
+    latestUpdates,
+    creativeLabHighlights,
+    moodboardPreview,
+    gearHighlights,
+    fanhubPreview,
+    refresh,
+  } = useHomeData();
+
+  // Use mock profile as fallback for now (until Nostr profile is loaded)
+  const displayProfile = profile || mockProfile;
+
+  // Error state
+  if (isError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <Card className="max-w-md w-full border-destructive">
+          <CardContent className="p-6 space-y-4 text-center">
+            <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
+            <div className="space-y-2">
+              <h2 className="text-xl font-bold">Failed to Load Data</h2>
+              <p className="text-sm text-muted-foreground">
+                {error?.message || 'Could not connect to Nostr relays'}
+              </p>
+            </div>
+            <Button onClick={refresh} className="w-full">
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Try Again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
@@ -46,38 +80,58 @@ export function Home() {
             {/* Avatar with glow */}
             <div className="relative group">
               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-primary via-accent to-primary blur-2xl opacity-50 group-hover:opacity-75 transition-opacity animate-pulse" />
-              <div className="relative w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-primary/30 shadow-2xl shadow-primary/20">
-                <img
-                  src={mockProfile.avatar}
-                  alt={mockProfile.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              {isLoading && !displayProfile.avatar ? (
+                <Skeleton className="relative w-32 h-32 md:w-40 md:h-40 rounded-full" />
+              ) : (
+                <div className="relative w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-primary/30 shadow-2xl shadow-primary/20">
+                  <img
+                    src={displayProfile.avatar}
+                    alt={displayProfile.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Name and tagline */}
             <div className="space-y-4">
-              <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
-                <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient">
-                  {mockProfile.name}
-                </span>
-              </h1>
-              <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl">
-                {mockProfile.tagline}
-              </p>
+              {isLoading && !displayProfile.name ? (
+                <Skeleton className="h-16 w-64 mx-auto" />
+              ) : (
+                <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
+                  <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient">
+                    {displayProfile.name}
+                  </span>
+                </h1>
+              )}
+              {isLoading && !displayProfile.tagline ? (
+                <Skeleton className="h-8 w-96 mx-auto" />
+              ) : (
+                <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl">
+                  {displayProfile.tagline}
+                </p>
+              )}
             </div>
 
             {/* Role badges */}
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {mockProfile.roles.map((role) => (
-                <Badge
-                  key={role}
-                  variant="secondary"
-                  className="px-4 py-1.5 text-sm font-medium"
-                >
-                  {role}
-                </Badge>
-              ))}
+              {isLoading && displayProfile.roles.length === 0 ? (
+                <>
+                  <Skeleton className="h-8 w-24" />
+                  <Skeleton className="h-8 w-28" />
+                  <Skeleton className="h-8 w-32" />
+                </>
+              ) : (
+                displayProfile.roles.map((role) => (
+                  <Badge
+                    key={role}
+                    variant="secondary"
+                    className="px-4 py-1.5 text-sm font-medium"
+                  >
+                    {role}
+                  </Badge>
+                ))
+              )}
             </div>
 
             {/* CTA Buttons */}
@@ -100,9 +154,11 @@ export function Home() {
             </div>
 
             {/* Social Links */}
-            <div className="pt-6">
-              <SocialLinks links={mockProfile.socialLinks} />
-            </div>
+            {displayProfile.socialLinks.length > 0 && (
+              <div className="pt-6">
+                <SocialLinks links={displayProfile.socialLinks} />
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -118,9 +174,33 @@ export function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockFeaturedWorks.map((work) => (
-              <WorkCard key={work.id} work={work} featured />
-            ))}
+            {isLoading && featuredWorks.length === 0 ? (
+              <>
+                {[1, 2, 3].map((i) => (
+                  <Card key={i} className="overflow-hidden">
+                    <Skeleton className="aspect-square w-full" />
+                    <CardContent className="p-6 space-y-3">
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-full" />
+                      <div className="flex gap-2 pt-2">
+                        <Skeleton className="h-6 w-16" />
+                        <Skeleton className="h-6 w-20" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </>
+            ) : featuredWorks.length > 0 ? (
+              featuredWorks.map((work) => (
+                <WorkCard key={work.id} work={work} featured />
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12">
+                <p className="text-muted-foreground">No featured works yet</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -142,9 +222,31 @@ export function Home() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockLatestWorks.slice(0, 6).map((work) => (
-              <WorkCard key={work.id} work={work} />
-            ))}
+            {isLoading && latestWorks.length === 0 ? (
+              <>
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <Card key={i} className="overflow-hidden">
+                    <Skeleton className="aspect-square w-full" />
+                    <CardContent className="p-4 space-y-2">
+                      <Skeleton className="h-5 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
+                      <div className="flex gap-2 pt-2">
+                        <Skeleton className="h-5 w-14" />
+                        <Skeleton className="h-5 w-16" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </>
+            ) : latestWorks.length > 0 ? (
+              latestWorks.map((work) => (
+                <WorkCard key={work.id} work={work} />
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12">
+                <p className="text-muted-foreground">No works available yet</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -166,9 +268,30 @@ export function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {mockUpdates.slice(0, 3).map((update) => (
-              <UpdateCard key={update.id} update={update} />
-            ))}
+            {isLoading && latestUpdates.length === 0 ? (
+              <>
+                {[1, 2, 3].map((i) => (
+                  <Card key={i}>
+                    <CardContent className="p-5 space-y-3">
+                      <div className="flex justify-between">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-5 w-16" />
+                      </div>
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-4/5" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </>
+            ) : latestUpdates.length > 0 ? (
+              latestUpdates.slice(0, 3).map((update) => (
+                <UpdateCard key={update.id} update={update} />
+              ))
+            ) : (
+              <div className="col-span-full text-center py-8">
+                <p className="text-muted-foreground">No updates yet</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -190,9 +313,34 @@ export function Home() {
               Lyrics & Writings
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {mockCreativeLabHighlights.map((item) => (
-                <CreativeLabCard key={item.id} item={item} />
-              ))}
+              {isLoading && creativeLabHighlights.length === 0 ? (
+                <>
+                  {[1, 2, 3].map((i) => (
+                    <Card key={i}>
+                      <CardContent className="p-5 space-y-3">
+                        <div className="flex gap-3">
+                          <Skeleton className="h-10 w-10 rounded-lg" />
+                          <div className="flex-1 space-y-2">
+                            <Skeleton className="h-4 w-3/4" />
+                            <Skeleton className="h-3 w-1/2" />
+                          </div>
+                        </div>
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-2/3" />
+                      </CardContent>
+                    </Card>
+                  ))}
+                </>
+              ) : creativeLabHighlights.length > 0 ? (
+                creativeLabHighlights.map((item) => (
+                  <CreativeLabCard key={item.id} item={item} />
+                ))
+              ) : (
+                <div className="col-span-full text-center py-8">
+                  <p className="text-muted-foreground">No creative lab items yet</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -200,20 +348,36 @@ export function Home() {
           <div className="space-y-4">
             <h3 className="text-xl font-semibold">Visual Inspiration</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {mockMoodboard.map((item) => (
-                <Card
-                  key={item.id}
-                  className="group overflow-hidden hover:shadow-lg transition-all"
-                >
-                  <div className="aspect-square overflow-hidden">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                  </div>
-                </Card>
-              ))}
+              {isLoading && moodboardPreview.length === 0 ? (
+                <>
+                  {[1, 2, 3].map((i) => (
+                    <Card key={i} className="overflow-hidden">
+                      <Skeleton className="aspect-square w-full" />
+                    </Card>
+                  ))}
+                </>
+              ) : moodboardPreview.length > 0 ? (
+                moodboardPreview.flatMap((board) =>
+                  board.images.slice(0, 3).map((img, idx) => (
+                    <Card
+                      key={`${board.id}-${idx}`}
+                      className="group overflow-hidden hover:shadow-lg transition-all"
+                    >
+                      <div className="aspect-square overflow-hidden">
+                        <img
+                          src={img.url}
+                          alt={img.label || board.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                        />
+                      </div>
+                    </Card>
+                  ))
+                ).slice(0, 3)
+              ) : (
+                <div className="col-span-full text-center py-8">
+                  <p className="text-muted-foreground">No moodboard images yet</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -221,23 +385,42 @@ export function Home() {
           <div className="space-y-4">
             <h3 className="text-xl font-semibold">Tools of the Trade</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {mockGear.map((gear) => (
-                <Card key={gear.id} className="group hover:shadow-lg transition-all">
-                  <CardContent className="p-5">
-                    <div className="space-y-2">
-                      <div>
-                        <h4 className="font-semibold group-hover:text-primary transition-colors">
-                          {gear.name}
-                        </h4>
-                        <p className="text-sm text-muted-foreground">{gear.category}</p>
+              {isLoading && gearHighlights.length === 0 ? (
+                <>
+                  {[1, 2, 3].map((i) => (
+                    <Card key={i}>
+                      <CardContent className="p-5 space-y-2">
+                        <Skeleton className="h-5 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-4/5" />
+                      </CardContent>
+                    </Card>
+                  ))}
+                </>
+              ) : gearHighlights.length > 0 ? (
+                gearHighlights.map((gear) => (
+                  <Card key={gear.id} className="group hover:shadow-lg transition-all">
+                    <CardContent className="p-5">
+                      <div className="space-y-2">
+                        <div>
+                          <h4 className="font-semibold group-hover:text-primary transition-colors">
+                            {gear.name}
+                          </h4>
+                          <p className="text-sm text-muted-foreground">{gear.category}</p>
+                        </div>
+                        <p className="text-sm text-muted-foreground line-clamp-2">
+                          {gear.description}
+                        </p>
                       </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {gear.description}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                ))
+              ) : (
+                <div className="col-span-full text-center py-8">
+                  <p className="text-muted-foreground">No gear items yet</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -270,15 +453,30 @@ export function Home() {
                   <HelpCircle className="h-5 w-5" />
                   <h3 className="font-semibold">Latest Q&A</h3>
                 </div>
-                <div className="space-y-2">
-                  <p className="font-medium text-sm">{mockLatestQuestion.question}</p>
-                  <p className="text-sm text-muted-foreground italic line-clamp-3">
-                    "{mockLatestQuestion.answer}"
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Asked by {mockLatestQuestion.askedBy}
-                  </p>
-                </div>
+                {isLoading && !fanhubPreview.latestQuestion ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                ) : fanhubPreview.latestQuestion ? (
+                  <div className="space-y-2">
+                    <p className="font-medium text-sm">{fanhubPreview.latestQuestion.question}</p>
+                    {fanhubPreview.latestQuestion.answer && (
+                      <p className="text-sm text-muted-foreground italic line-clamp-3">
+                        "{fanhubPreview.latestQuestion.answer}"
+                      </p>
+                    )}
+                    {fanhubPreview.latestQuestion.askedBy && (
+                      <p className="text-xs text-muted-foreground">
+                        Asked by {fanhubPreview.latestQuestion.askedBy}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No questions yet</p>
+                )}
               </CardContent>
             </Card>
 
@@ -289,14 +487,27 @@ export function Home() {
                   <Heart className="h-5 w-5" />
                   <h3 className="font-semibold">Fan Messages</h3>
                 </div>
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground line-clamp-4">
-                    "{mockLatestFanMessage.message}"
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    — {mockLatestFanMessage.from}
-                  </p>
-                </div>
+                {isLoading && !fanhubPreview.latestFanMessage ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                ) : fanhubPreview.latestFanMessage ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground line-clamp-4">
+                      "{fanhubPreview.latestFanMessage.content}"
+                    </p>
+                    {fanhubPreview.latestFanMessage.from && (
+                      <p className="text-xs text-muted-foreground">
+                        — {fanhubPreview.latestFanMessage.from}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No messages yet</p>
+                )}
               </CardContent>
             </Card>
 
@@ -307,34 +518,44 @@ export function Home() {
                   <BarChart3 className="h-5 w-5" />
                   <h3 className="font-semibold">Active Poll</h3>
                 </div>
-                <div className="space-y-3">
-                  <p className="font-medium text-sm">{mockActivePoll.question}</p>
-                  <div className="space-y-2">
-                    {mockActivePoll.options.slice(0, 3).map((option) => {
-                      const percentage = (
-                        (option.votes / mockActivePoll.totalVotes) *
-                        100
-                      ).toFixed(0);
-                      return (
-                        <div key={option.id} className="space-y-1">
-                          <div className="flex justify-between text-xs">
-                            <span className="line-clamp-1">{option.text}</span>
-                            <span className="text-muted-foreground">{percentage}%</span>
-                          </div>
-                          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-primary transition-all"
-                              style={{ width: `${percentage}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
+                {isLoading && !fanhubPreview.activePoll ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-3 w-32" />
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {mockActivePoll.totalVotes} total votes
-                  </p>
-                </div>
+                ) : fanhubPreview.activePoll ? (
+                  <div className="space-y-3">
+                    <p className="font-medium text-sm">{fanhubPreview.activePoll.question}</p>
+                    <div className="space-y-2">
+                      {fanhubPreview.activePoll.options.slice(0, 3).map((option) => {
+                        const percentage = fanhubPreview.activePoll!.totalVotes > 0
+                          ? ((option.votes / fanhubPreview.activePoll!.totalVotes) * 100).toFixed(0)
+                          : '0';
+                        return (
+                          <div key={option.key} className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="line-clamp-1">{option.label}</span>
+                              <span className="text-muted-foreground">{percentage}%</span>
+                            </div>
+                            <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-primary transition-all"
+                                style={{ width: `${percentage}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {fanhubPreview.activePoll.totalVotes} total votes
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No active polls</p>
+                )}
               </CardContent>
             </Card>
           </div>

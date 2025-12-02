@@ -1,14 +1,14 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { Update } from '@/lib/mockData';
+import type { UpdateNote } from '@/lib/types';
 import { Calendar } from 'lucide-react';
 
 interface UpdateCardProps {
-  update: Update;
+  update: UpdateNote;
 }
 
 export function UpdateCard({ update }: UpdateCardProps) {
-  const formattedDate = new Date(update.date).toLocaleDateString('en-US', {
+  const formattedDate = new Date(update.createdAt * 1000).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -21,7 +21,7 @@ export function UpdateCard({ update }: UpdateCardProps) {
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Calendar className="h-4 w-4" />
-              <time dateTime={update.date}>{formattedDate}</time>
+              <time dateTime={new Date(update.createdAt * 1000).toISOString()}>{formattedDate}</time>
             </div>
             {update.badge && (
               <Badge variant="secondary" className="text-xs shrink-0">
@@ -31,7 +31,7 @@ export function UpdateCard({ update }: UpdateCardProps) {
           </div>
 
           <p className="text-sm leading-relaxed group-hover:text-foreground transition-colors">
-            {update.text}
+            {update.content}
           </p>
         </div>
       </CardContent>

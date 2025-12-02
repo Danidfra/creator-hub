@@ -1,10 +1,10 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { Work } from '@/lib/mockData';
+import type { WorkSummary } from '@/lib/types';
 import { Music, Video, Palette, Folder } from 'lucide-react';
 
 interface WorkCardProps {
-  work: Work;
+  work: WorkSummary;
   featured?: boolean;
 }
 
@@ -27,7 +27,7 @@ export function WorkCard({ work, featured = false }: WorkCardProps) {
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        
+
         {work.featured && (
           <div className="absolute top-3 right-3">
             <Badge className="bg-accent text-accent-foreground border-0 shadow-lg">

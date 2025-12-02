@@ -1,14 +1,14 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { CreativeLabItem } from '@/lib/mockData';
+import type { CreativeLabHighlight } from '@/lib/types';
 import { FileText, Music, ScrollText } from 'lucide-react';
 
 interface CreativeLabCardProps {
-  item: CreativeLabItem;
+  item: CreativeLabHighlight;
 }
 
 const typeIcons = {
-  lyric: Music,
+  lyrics: Music,
   text: FileText,
   script: ScrollText,
 };
@@ -41,7 +41,7 @@ export function CreativeLabCard({ item }: CreativeLabCardProps) {
 
         <div className="flex-1">
           <p className="text-sm text-muted-foreground italic leading-relaxed line-clamp-4">
-            "{item.content}"
+            "{item.excerpt}"
           </p>
         </div>
       </CardContent>
