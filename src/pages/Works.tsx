@@ -47,7 +47,7 @@ export function Works() {
     const result = await publish(input);
     if (result.ok) {
       setShowAddForm(false);
-      refresh(); // Refresh the data
+      // No need to call refresh() - optimistic update already added the event to cache
       // Reset form
       const form = document.getElementById('add-work-form') as HTMLFormElement;
       form?.reset();

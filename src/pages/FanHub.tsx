@@ -44,7 +44,7 @@ export function FanHub() {
     const result = await publishQuestion({ question: questionText.trim() });
     if (result.ok) {
       setQuestionText('');
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
     }
   };
 
@@ -54,7 +54,7 @@ export function FanHub() {
     const result = await publishFanMessage({ content: messageText.trim() });
     if (result.ok) {
       setMessageText('');
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
     }
   };
 
@@ -73,7 +73,7 @@ export function FanHub() {
     const result = await publishPoll({ question, options });
     if (result.ok) {
       setShowPollForm(false);
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
       const form = document.getElementById('add-poll-form') as HTMLFormElement;
       form?.reset();
     }
@@ -83,7 +83,7 @@ export function FanHub() {
     const result = await vote({ pollId, optionKey });
     if (result.ok) {
       setSelectedPollOption(optionKey);
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
     }
   };
 

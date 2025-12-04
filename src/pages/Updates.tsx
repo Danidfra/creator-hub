@@ -27,7 +27,7 @@ export function Updates() {
     const result = await publish(input);
     if (result.ok) {
       setShowAddForm(false);
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
       const form = document.getElementById('add-update-form') as HTMLFormElement;
       form?.reset();
     }

@@ -1,17 +1,11 @@
 import { useState, useCallback } from 'react';
-import { NostrPool } from '@/lib/nostr-client';
+import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
 import type {
   NewMoodboardInput,
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-const RELAYS = [
-  'wss://relay.damus.io',
-  'wss://relay.nostr.band',
-  'wss://nos.lol',
-];
 
 const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
@@ -36,10 +30,13 @@ export function usePublishMoodboard(): UsePublishMoodboardResult {
 
     try {
       const signer = new SimpleSigner({ pubkey: PUBKEY });
-      const pool = new NostrPool(RELAYS);
-
-      // Connect to relays
-      await pool.connect();
+      
+      // Get shared pool from homeStore
+      const pool = homeStore.getPublisher();
+      
+      if (!pool) {
+        throw new Error('Nostr pool not initialized. Please wait for connection.');
+      }
 
       // Create event tags
       const tags = [
@@ -48,7 +45,7 @@ export function usePublishMoodboard(): UsePublishMoodboardResult {
       ];
 
       if (input.description) {
-        tags.push(['description', input.description]);
+        tags.push(['summary', input.description]); // Changed to 'summary' for consistency
       }
 
       // Add images
@@ -56,11 +53,14 @@ export function usePublishMoodboard(): UsePublishMoodboardResult {
         tags.push(['image', image.url, image.label || `Image ${index + 1}`]);
       });
 
-      // Create event
+      // Create and sign event
       const eventTemplate = createEventTemplate(31002, '', tags);
       const event = await signer.signEvent(eventTemplate);
 
-      // Publish
+      // OPTIMISTIC UPDATE: Add to cache immediately
+      homeStore.addEventOptimistically(event);
+
+      // Publish to relays
       const result = await pool.publish(event);
 
       if (result.ok) {
@@ -69,7 +69,7 @@ export function usePublishMoodboard(): UsePublishMoodboardResult {
         setError(result.error || new Error('Failed to publish'));
       }
 
-      pool.close();
+      // DO NOT close pool - it's shared!
       return result;
 
     } catch (e) {

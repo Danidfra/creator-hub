@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { NostrPool } from '@/lib/nostr-client';
+import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
 import type {
   NewPollInput,
@@ -7,12 +7,6 @@ import type {
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-const RELAYS = [
-  'wss://relay.damus.io',
-  'wss://relay.nostr.band',
-  'wss://nos.lol',
-];
 
 const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
@@ -44,10 +38,13 @@ export function usePublishPoll(): UsePublishPollResult {
 
     try {
       const signer = new SimpleSigner({ pubkey: PUBKEY });
-      const pool = new NostrPool(RELAYS);
-
-      // Connect to relays
-      await pool.connect();
+      
+      // Get shared pool from homeStore
+      const pool = homeStore.getPublisher();
+      
+      if (!pool) {
+        throw new Error('Nostr pool not initialized. Please wait for connection.');
+      }
 
       // Create event tags
       const tags = [
@@ -58,18 +55,21 @@ export function usePublishPoll(): UsePublishPollResult {
       // Add poll options
       input.options.forEach((option, index) => {
         const key = String.fromCharCode(65 + index); // A, B, C, D...
-        tags.push(['poll-option', key, option]);
+        tags.push(['option', key, option]); // Changed from 'poll-option' to 'option'
       });
 
       if (input.endDate) {
-        tags.push(['poll-end-time', input.endDate.toString()]);
+        tags.push(['enddate', input.endDate.toString()]); // Changed from 'poll-end-time' to 'enddate'
       }
 
-      // Create event
-      const eventTemplate = createEventTemplate(34189, '', tags);
+      // Create and sign event
+      const eventTemplate = createEventTemplate(34189, input.question, tags);
       const event = await signer.signEvent(eventTemplate);
 
-      // Publish
+      // OPTIMISTIC UPDATE: Add to cache immediately
+      homeStore.addEventOptimistically(event);
+
+      // Publish to relays
       const result = await pool.publish(event);
 
       if (result.ok) {
@@ -78,7 +78,7 @@ export function usePublishPoll(): UsePublishPollResult {
         setError(result.error || new Error('Failed to publish'));
       }
 
-      pool.close();
+      // DO NOT close pool - it's shared!
       return result;
 
     } catch (e) {
@@ -115,23 +115,29 @@ export function useVoteOnPoll(): UseVoteOnPollResult {
 
     try {
       const signer = new SimpleSigner({ pubkey: PUBKEY });
-      const pool = new NostrPool(RELAYS);
-
-      // Connect to relays
-      await pool.connect();
+      
+      // Get shared pool from homeStore
+      const pool = homeStore.getPublisher();
+      
+      if (!pool) {
+        throw new Error('Nostr pool not initialized. Please wait for connection.');
+      }
 
       // Create event tags
       const tags = [
         ['e', input.pollId], // Reference to poll event
         ['t', 'poll-vote'],
-        ['poll-response', input.optionKey],
+        ['option', input.optionKey], // Changed from 'poll-response' to 'option'
       ];
 
-      // Create event
+      // Create and sign event
       const eventTemplate = createEventTemplate(8879, input.optionKey, tags);
       const event = await signer.signEvent(eventTemplate);
 
-      // Publish
+      // OPTIMISTIC UPDATE: Add to cache immediately
+      homeStore.addEventOptimistically(event);
+
+      // Publish to relays
       const result = await pool.publish(event);
 
       if (result.ok) {
@@ -140,7 +146,7 @@ export function useVoteOnPoll(): UseVoteOnPollResult {
         setError(result.error || new Error('Failed to vote'));
       }
 
-      pool.close();
+      // DO NOT close pool - it's shared!
       return result;
 
     } catch (e) {

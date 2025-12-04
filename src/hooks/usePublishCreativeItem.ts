@@ -1,17 +1,11 @@
 import { useState, useCallback } from 'react';
-import { NostrPool } from '@/lib/nostr-client';
+import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
 import type {
   NewCreativeItemInput,
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-const RELAYS = [
-  'wss://relay.damus.io',
-  'wss://relay.nostr.band',
-  'wss://nos.lol',
-];
 
 const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
@@ -36,10 +30,13 @@ export function usePublishCreativeItem(): UsePublishCreativeItemResult {
 
     try {
       const signer = new SimpleSigner({ pubkey: PUBKEY });
-      const pool = new NostrPool(RELAYS);
-
-      // Connect to relays
-      await pool.connect();
+      
+      // Get shared pool from homeStore
+      const pool = homeStore.getPublisher();
+      
+      if (!pool) {
+        throw new Error('Nostr pool not initialized. Please wait for connection.');
+      }
 
       // Create long-form content
       const content = `# ${input.title}
@@ -50,21 +47,28 @@ ${input.content}`;
       const tags = [
         ['d', `creative_${Date.now()}`], // Unique identifier
         ['title', input.title],
-        ['type', input.type],
       ];
 
-      // Add tags
+      // Add type as tag
+      if (input.type) {
+        tags.push(['t', input.type]);
+      }
+
+      // Add additional tags
       if (input.tags) {
         input.tags.forEach(tag => {
           tags.push(['t', tag]);
         });
       }
 
-      // Create event (kind 30023 is long-form content)
+      // Create and sign event (kind 30023 is long-form content)
       const eventTemplate = createEventTemplate(30023, content, tags);
       const event = await signer.signEvent(eventTemplate);
 
-      // Publish
+      // OPTIMISTIC UPDATE: Add to cache immediately
+      homeStore.addEventOptimistically(event);
+
+      // Publish to relays
       const result = await pool.publish(event);
 
       if (result.ok) {
@@ -73,7 +77,7 @@ ${input.content}`;
         setError(result.error || new Error('Failed to publish'));
       }
 
-      pool.close();
+      // DO NOT close pool - it's shared!
       return result;
 
     } catch (e) {

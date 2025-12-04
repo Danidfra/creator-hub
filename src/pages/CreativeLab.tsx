@@ -36,7 +36,7 @@ export function CreativeLab() {
     const result = await publishCreative(input);
     if (result.ok) {
       setShowCreativeForm(false);
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
       const form = document.getElementById('add-creative-form') as HTMLFormElement;
       form?.reset();
     }
@@ -60,7 +60,7 @@ export function CreativeLab() {
     const result = await publishMoodboard({ title, description: description || undefined, images });
     if (result.ok) {
       setShowMoodboardForm(false);
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
       const form = document.getElementById('add-moodboard-form') as HTMLFormElement;
       form?.reset();
     }
@@ -77,7 +77,7 @@ export function CreativeLab() {
     const result = await publishGear(input);
     if (result.ok) {
       setShowGearForm(false);
-      refresh();
+      // No need to call refresh() - optimistic update already added the event to cache
       const form = document.getElementById('add-gear-form') as HTMLFormElement;
       form?.reset();
     }
