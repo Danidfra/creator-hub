@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Creator Hub app now includes a complete Nostr-based authentication system using NIP-07 browser extensions. This allows users to login with their existing Nostr identity without creating new accounts.
+The Filemon Hub app now includes a complete Nostr-based authentication system using NIP-07 browser extensions. This allows users to login with their existing Nostr identity without creating new accounts.
 
 ---
 
@@ -325,7 +325,7 @@ interface UseAuthResult extends AuthState {
    - Generate new keypair in extension
    - Or import existing private key
 
-3. **Login to Creator Hub**
+3. **Login to Filemon Hub**
    - Click "Login with Nostr" in header
    - Approve extension permission prompt
    - Your profile loads automatically

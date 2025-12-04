@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, Nip07Signer, createEventTemplate } from '@/lib/nostr-signer';
+import { CREATOR_PUBKEY, getCreatorTag, isCreator } from '@/lib/config';
+import { useAuth } from './useAuth';
 import type {
   NewUpdateInput,
   NewQuestionInput,
@@ -8,9 +10,6 @@ import type {
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-// Artist pubkey for creator-owned content (updates/news)
-const ARTIST_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
 export interface UsePublishUpdateResult {
   publish: (input: NewUpdateInput) => Promise<PublishResult>;
@@ -35,19 +34,25 @@ export interface UsePublishFanMessageResult {
 
 /**
  * Hook to publish update/news events (kind 1)
- * Creator-owned content - uses artist pubkey
+ * CREATOR-ONLY: Only the app owner can publish updates
  */
 export function usePublishUpdate(): UsePublishUpdateResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
+  const { pubkey } = useAuth();
 
   const publish = useCallback(async (input: NewUpdateInput): Promise<PublishResult> => {
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: ARTIST_PUBKEY });
+      // PERMISSION CHECK: Only creator can publish updates
+      if (!isCreator(pubkey)) {
+        throw new Error('Only the app owner can publish updates.');
+      }
+
+      const signer = new SimpleSigner({ pubkey: CREATOR_PUBKEY });
       
       // Get shared pool from homeStore (reuses existing WebSocket connections)
       const pool = homeStore.getPublisher();
@@ -62,6 +67,9 @@ export function usePublishUpdate(): UsePublishUpdateResult {
       if (input.badge) {
         tags.push(['badge', input.badge]);
       }
+
+      // REQUIRED: Add creator reference tag
+      tags.push(getCreatorTag());
 
       // Create and sign event
       const eventTemplate = createEventTemplate(1, input.content, tags);
@@ -92,7 +100,7 @@ export function usePublishUpdate(): UsePublishUpdateResult {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [pubkey]);
 
   return {
     publish,
@@ -135,6 +143,9 @@ export function usePublishQuestion(): UsePublishQuestionResult {
         ['t', 'qa'],
         ['t', 'question'],
       ];
+
+      // REQUIRED: Add creator reference tag to link this question to the app
+      tags.push(getCreatorTag());
 
       // Create and sign event with logged-in user's key
       const eventTemplate = createEventTemplate(1, input.question, tags);
@@ -208,6 +219,9 @@ export function usePublishFanMessage(): UsePublishFanMessageResult {
         ['t', 'fan-wall'],
         ['t', 'message'],
       ];
+
+      // REQUIRED: Add creator reference tag to link this message to the app
+      tags.push(getCreatorTag());
 
       // Create and sign event with logged-in user's key
       const eventTemplate = createEventTemplate(1, input.content, tags);

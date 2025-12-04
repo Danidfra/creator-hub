@@ -9,7 +9,7 @@ Quick visual reference for the new authentication UI in the header.
 ### Desktop Layout
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ [✨ Creator Hub]  [Home] [About] [Works] ... [Updates] [FanHub]  [☀️] [Account] │
+│ [✨ Filemon Hub]  [Home] [About] [Works] ... [Updates] [FanHub]  [☀️] [Account] │
 └─────────────────────────────────────────────────────────────────────────┘
      Logo            Navigation Links                      Theme  Account
 ```
@@ -17,7 +17,7 @@ Quick visual reference for the new authentication UI in the header.
 ### Mobile Layout
 ```
 ┌──────────────────────────────────────┐
-│ [✨ Creator Hub]         [☀️] [☰]   │
+│ [✨ Filemon Hub]         [☀️] [☰]   │
 └──────────────────────────────────────┘
      Logo                  Theme Menu
 ```
@@ -175,7 +175,7 @@ Quick visual reference for the new authentication UI in the header.
 **Mobile:**
 ```
 ┌──────────────────────────────────┐
-│ [✨ Creator Hub]      [☀️] [☰]  │
+│ [✨ Filemon Hub]      [☀️] [☰]  │
 └──────────────────────────────────┘
                             ↓
                     (Menu Opens)
@@ -206,7 +206,7 @@ Quick visual reference for the new authentication UI in the header.
 **Mobile:**
 ```
 ┌──────────────────────────────────┐
-│ [✨ Creator Hub]      [☀️] [☰]  │
+│ [✨ Filemon Hub]      [☀️] [☰]  │
 └──────────────────────────────────┘
                             ↓
                     (Menu Opens)

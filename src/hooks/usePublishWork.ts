@@ -1,13 +1,13 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
+import { CREATOR_PUBKEY, getCreatorTag, isCreator } from '@/lib/config';
+import { useAuth } from './useAuth';
 import type {
   NewWorkInput,
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
 export interface UsePublishWorkResult {
   publish: (input: NewWorkInput) => Promise<PublishResult>;
@@ -18,18 +18,25 @@ export interface UsePublishWorkResult {
 
 /**
  * Hook to publish work events (kind 31001)
+ * CREATOR-ONLY: Only the app owner can publish works
  */
 export function usePublishWork(): UsePublishWorkResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
+  const { pubkey } = useAuth();
 
   const publish = useCallback(async (input: NewWorkInput): Promise<PublishResult> => {
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      // PERMISSION CHECK: Only creator can publish works
+      if (!isCreator(pubkey)) {
+        throw new Error('Only the app owner can publish works.');
+      }
+
+      const signer = new SimpleSigner({ pubkey: CREATOR_PUBKEY });
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -73,6 +80,9 @@ export function usePublishWork(): UsePublishWorkResult {
         });
       }
 
+      // REQUIRED: Add creator reference tag
+      tags.push(getCreatorTag());
+
       // Create and sign event
       const eventTemplate = createEventTemplate(31001, '', tags);
       const event = await signer.signEvent(eventTemplate);
@@ -102,7 +112,7 @@ export function usePublishWork(): UsePublishWorkResult {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [pubkey]);
 
   return {
     publish,

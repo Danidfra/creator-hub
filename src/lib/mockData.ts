@@ -1,5 +1,5 @@
 /**
- * Mock data for Creator Hub
+ * Mock data for Filemon Hub
  * This will be replaced with Nostr data fetching in the future
  */
 

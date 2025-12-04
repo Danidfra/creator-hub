@@ -1,5 +1,6 @@
 import type { HomeStoreState, NostrEvent, NostrFilter, NostrPublisher } from './types';
 import { NostrPool } from './nostr-client';
+import { CREATOR_PUBKEY } from './config';
 import {
   parseProfile,
   parseWork,
@@ -132,7 +133,7 @@ class HomeStore {
     // Build filters for all home data
     // Split into two categories:
     // A) Creator-owned content: MUST include authors: [artistPubkey]
-    // B) Fan/community content: MUST NOT restrict by author (filter by tags only)
+    // B) Fan/community content: MUST filter by creator tag to scope to this app
     const filters: NostrFilter[] = [
       // ========== CREATOR-OWNED CONTENT ==========
       // Profile
@@ -157,14 +158,14 @@ class HomeStore {
       { kinds: [34189], authors: [artistPubkey], limit: 3 },
 
       // ========== FAN/COMMUNITY CONTENT ==========
-      // Q&A questions (from ANY user, not just creator)
-      { kinds: [1], '#t': ['qa', 'question'], limit: 50 },
+      // Q&A questions (from ANY user, scoped to this app via creator tag)
+      { kinds: [1], '#t': ['qa', 'question'], '#p': [artistPubkey], limit: 50 },
 
-      // Fan wall messages (from ANY user, not just creator)
-      { kinds: [1], '#t': ['fan-wall', 'message'], limit: 50 },
+      // Fan wall messages (from ANY user, scoped to this app via creator tag)
+      { kinds: [1], '#t': ['fan-wall', 'message'], '#p': [artistPubkey], limit: 50 },
 
-      // Poll votes (from ANY user voting on creator's polls)
-      { kinds: [8879], '#t': ['poll-vote'], limit: 200 },
+      // Poll votes (from ANY user, scoped to this app via creator tag)
+      { kinds: [8879], '#t': ['poll-vote'], '#p': [artistPubkey], limit: 200 },
     ];
 
     // Subscribe
@@ -317,6 +318,13 @@ class HomeStore {
           const pollRef = event.tags.find((t) => t[0] === 'e');
           if (pollRef?.[1]) {
             const pollId = pollRef[1];
+            
+            // REQUIRED: Vote must reference the app creator
+            const pTags = event.tags.filter((t) => t[0] === 'p').map((t) => t[1]);
+            if (!pTags.includes(CREATOR_PUBKEY)) {
+              // Skip votes not related to this app
+              break;
+            }
             
             // Check if this vote already exists
             const existingVotes = this.state.pollVotesById[pollId] || [];

@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useWorksData } from '@/hooks/useWorksData';
 import { usePublishWork } from '@/hooks/usePublishWork';
+import { useAuth } from '@/hooks/useAuth';
+import { isCreator } from '@/lib/config';
 import type { WorkSummary } from '@/lib/types';
 import { Plus, Filter } from 'lucide-react';
 
@@ -19,6 +21,9 @@ export function Works() {
 
   const { works, isLoading, isError, error, refresh } = useWorksData();
   const { publish, isSubmitting, error: publishError } = usePublishWork();
+  const { pubkey } = useAuth();
+  
+  const canPublish = isCreator(pubkey);
 
   const filteredWorks = filter === 'all'
     ? works
@@ -81,14 +86,15 @@ export function Works() {
               A collection of music, videos, art, and creative projects
             </p>
 
-            {/* Add Work Button */}
-            <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add New Work
-                </Button>
-              </DialogTrigger>
+            {/* Add Work Button - Only show to creator */}
+            {canPublish && (
+              <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add New Work
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Add New Work</DialogTitle>
@@ -161,6 +167,7 @@ export function Works() {
                 </form>
               </DialogContent>
             </Dialog>
+            )}
           </div>
 
           {/* Filter Buttons */}

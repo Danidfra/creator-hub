@@ -1,13 +1,13 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
+import { CREATOR_PUBKEY, getCreatorTag, isCreator } from '@/lib/config';
+import { useAuth } from './useAuth';
 import type {
   NewGearItemInput,
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
 export interface UsePublishGearItemResult {
   publish: (input: NewGearItemInput) => Promise<PublishResult>;
@@ -18,18 +18,25 @@ export interface UsePublishGearItemResult {
 
 /**
  * Hook to publish gear events (kind 31003)
+ * CREATOR-ONLY: Only the app owner can publish gear items
  */
 export function usePublishGearItem(): UsePublishGearItemResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
+  const { pubkey } = useAuth();
 
   const publish = useCallback(async (input: NewGearItemInput): Promise<PublishResult> => {
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      // PERMISSION CHECK: Only creator can publish gear items
+      if (!isCreator(pubkey)) {
+        throw new Error('Only the app owner can publish gear items.');
+      }
+
+      const signer = new SimpleSigner({ pubkey: CREATOR_PUBKEY });
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -52,6 +59,9 @@ export function usePublishGearItem(): UsePublishGearItemResult {
       if (input.image) {
         tags.push(['image', input.image]);
       }
+
+      // REQUIRED: Add creator reference tag
+      tags.push(getCreatorTag());
 
       // Create and sign event
       const eventTemplate = createEventTemplate(31003, input.description || '', tags);
@@ -82,7 +92,7 @@ export function usePublishGearItem(): UsePublishGearItemResult {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [pubkey]);
 
   return {
     publish,

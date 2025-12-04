@@ -10,6 +10,7 @@ import type {
   PollOption,
   FanHubPreview,
 } from './types';
+import { CREATOR_PUBKEY } from './config';
 
 /**
  * Helper to get tag value
@@ -27,6 +28,16 @@ function getTagValues(event: NostrEvent, tagName: string): string[] {
     .filter((t) => t[0] === tagName)
     .map((t) => t[1])
     .filter((v): v is string => Boolean(v));
+}
+
+/**
+ * Check if event references the app creator
+ * For creator-owned content, this is optional (we filter by authors already)
+ * For fan/community content, this is REQUIRED to scope events to this app
+ */
+function hasCreatorTag(event: NostrEvent): boolean {
+  const pTags = getTagValues(event, 'p');
+  return pTags.includes(CREATOR_PUBKEY);
 }
 
 /**
@@ -362,6 +373,11 @@ export function parseQuestion(event: NostrEvent): FanHubPreview['latestQuestion'
       return null;
     }
 
+    // REQUIRED: Event must reference the app creator
+    if (!hasCreatorTag(event)) {
+      return null;
+    }
+
     // Try to parse as Q&A format
     let question = event.content;
     let answer: string | undefined;
@@ -406,6 +422,11 @@ export function parseFanMessage(event: NostrEvent): FanHubPreview['latestFanMess
   try {
     const tags = getTagValues(event, 't');
     if (!tags.includes('fan-wall') && !tags.includes('message')) {
+      return null;
+    }
+
+    // REQUIRED: Event must reference the app creator
+    if (!hasCreatorTag(event)) {
       return null;
     }
 

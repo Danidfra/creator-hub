@@ -1,10 +1,10 @@
-# Creator Hub
+# Filemon Hub
 
 A beautiful, single-creator web app designed for musicians, artists, and creators to showcase their work and connect with their community.
 
 ## 🎯 Overview
 
-Creator Hub is a complete web application built for **ONE creator only** — not a multi-user platform. Everything revolves around a single artist/creator profile. The app is designed with a vibrant, modern aesthetic that rivals Apple and Stripe-level polish.
+Filemon Hub is a complete web application built for **ONE creator only** — not a multi-user platform. Everything revolves around a single artist/creator profile. The app is designed with a vibrant, modern aesthetic that rivals Apple and Stripe-level polish.
 
 ### Key Features
 

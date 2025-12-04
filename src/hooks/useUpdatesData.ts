@@ -1,16 +1,7 @@
 import { useSyncExternalStore, useEffect, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
+import { CREATOR_PUBKEY, DEFAULT_RELAYS } from '@/lib/config';
 import type { UpdateNote } from '@/lib/types';
-
-/**
- * Configuration - in a real app, this would come from settings or environment
- */
-const ARTIST_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f'; // Your test pubkey
-const RELAYS = [
-  'wss://relay.damus.io',
-  'wss://relay.nostr.band',
-  'wss://nos.lol',
-];
 
 export interface UseUpdatesDataResult {
   isLoading: boolean;
@@ -27,8 +18,8 @@ export function useUpdatesData(): UseUpdatesDataResult {
   // Initialize store on mount
   useEffect(() => {
     homeStore.init({
-      artistPubkey: ARTIST_PUBKEY,
-      relays: RELAYS,
+      artistPubkey: CREATOR_PUBKEY,
+      relays: DEFAULT_RELAYS,
     });
 
     homeStore.acquire();

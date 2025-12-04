@@ -1,15 +1,14 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
 import { SimpleSigner, Nip07Signer, createEventTemplate } from '@/lib/nostr-signer';
+import { CREATOR_PUBKEY, getCreatorTag, isCreator } from '@/lib/config';
+import { useAuth } from './useAuth';
 import type {
   NewPollInput,
   VoteOnPollInput,
   PublishResult
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
-
-// Artist pubkey for creator-owned content (poll questions)
-const ARTIST_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
 export interface UsePublishPollResult {
   publish: (input: NewPollInput) => Promise<PublishResult>;
@@ -27,19 +26,25 @@ export interface UseVoteOnPollResult {
 
 /**
  * Hook to publish poll questions (kind 34189)
- * Creator-owned content - uses artist pubkey
+ * CREATOR-ONLY: Only the app owner can create polls
  */
 export function usePublishPoll(): UsePublishPollResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
+  const { pubkey } = useAuth();
 
   const publish = useCallback(async (input: NewPollInput): Promise<PublishResult> => {
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: ARTIST_PUBKEY });
+      // PERMISSION CHECK: Only creator can create polls
+      if (!isCreator(pubkey)) {
+        throw new Error('Only the app owner can create polls.');
+      }
+
+      const signer = new SimpleSigner({ pubkey: CREATOR_PUBKEY });
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -63,6 +68,9 @@ export function usePublishPoll(): UsePublishPollResult {
       if (input.endDate) {
         tags.push(['enddate', input.endDate.toString()]); // Changed from 'poll-end-time' to 'enddate'
       }
+
+      // REQUIRED: Add creator reference tag
+      tags.push(getCreatorTag());
 
       // Create and sign event
       const eventTemplate = createEventTemplate(34189, input.question, tags);
@@ -93,7 +101,7 @@ export function usePublishPoll(): UsePublishPollResult {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [pubkey]);
 
   return {
     publish,
@@ -137,6 +145,9 @@ export function useVoteOnPoll(): UseVoteOnPollResult {
         ['t', 'poll-vote'],
         ['option', input.optionKey], // Changed from 'poll-response' to 'option'
       ];
+
+      // REQUIRED: Add creator reference tag to link this vote to the app
+      tags.push(getCreatorTag());
 
       // Create and sign event with logged-in user's key
       const eventTemplate = createEventTemplate(8879, input.optionKey, tags);

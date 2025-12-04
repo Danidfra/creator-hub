@@ -8,7 +8,7 @@ export function Footer() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
             <span className="font-bold text-lg bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              Creator Hub
+              Filemon Hub
             </span>
           </div>
           
@@ -24,7 +24,7 @@ export function Footer() {
           </div>
 
           <div className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Creator Hub. All rights reserved.
+            © {new Date().getFullYear()} Filemon Hub. All rights reserved.
           </div>
         </div>
       </div>

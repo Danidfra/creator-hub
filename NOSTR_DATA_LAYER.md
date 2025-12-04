@@ -1,6 +1,6 @@
 # Nostr Data Layer Documentation
 
-This document explains the Nostr data layer implementation for the Creator Hub home page.
+This document explains the Nostr data layer implementation for the Filemon Hub home page.
 
 ## Architecture Overview
 

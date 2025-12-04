@@ -1,17 +1,8 @@
 import { useSyncExternalStore, useEffect, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
 import { mapArtistProfileToCreatorProfile } from '@/lib/profile-utils';
+import { CREATOR_PUBKEY, DEFAULT_RELAYS } from '@/lib/config';
 import type { UseHomeDataResult, FanHubPreview, ArtistProfile, CreatorProfile } from '@/lib/types';
-
-/**
- * Configuration - in a real app, this would come from settings or environment
- */
-const ARTIST_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f'; // Your test pubkey
-const RELAYS = [
-  'wss://relay.damus.io',
-  'wss://relay.nostr.band',
-  'wss://nos.lol',
-];
 
 /**
  * Hook to get all home page data from Nostr
@@ -20,8 +11,8 @@ export function useHomeData(): UseHomeDataResult {
   // Initialize store on mount
   useEffect(() => {
     homeStore.init({
-      artistPubkey: ARTIST_PUBKEY,
-      relays: RELAYS,
+      artistPubkey: CREATOR_PUBKEY,
+      relays: DEFAULT_RELAYS,
     });
 
     homeStore.acquire();

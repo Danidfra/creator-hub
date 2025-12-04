@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
+import { DEFAULT_RELAYS } from '@/lib/config';
 import type { ArtistProfile } from '@/lib/types';
 
 /**
@@ -122,11 +123,7 @@ export function useAuth(): UseAuthResult {
       // Initialize homeStore with user's pubkey
       homeStore.init({
         artistPubkey: pubkey,
-        relays: [
-          'wss://relay.damus.io',
-          'wss://relay.nostr.band',
-          'wss://nos.lol',
-        ],
+        relays: DEFAULT_RELAYS,
       });
 
       homeStore.acquire();
@@ -207,11 +204,7 @@ export function useAuth(): UseAuthResult {
         // Initialize homeStore
         homeStore.init({
           artistPubkey: pubkey,
-          relays: [
-            'wss://relay.damus.io',
-            'wss://relay.nostr.band',
-            'wss://nos.lol',
-          ],
+          relays: DEFAULT_RELAYS,
         });
 
         homeStore.acquire();

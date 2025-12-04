@@ -41,7 +41,7 @@ export function Navbar({ theme, onThemeToggle }: NavbarProps) {
               <div className="absolute inset-0 blur-lg bg-primary/20 group-hover:bg-primary/30 transition-all" />
             </div>
             <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              Creator Hub
+              Filemon Hub
             </span>
           </Link>
 
