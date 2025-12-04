@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun, Menu, X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AccountMenu } from '@/components/AccountMenu';
 import { cn } from '@/lib/utils';
 
 interface NavbarProps {
@@ -63,8 +64,9 @@ export function Navbar({ theme, onThemeToggle }: NavbarProps) {
             ))}
           </div>
 
-          {/* Theme Toggle */}
+          {/* Right Section: Theme Toggle + Account Menu */}
           <div className="flex items-center gap-2">
+            {/* Theme Toggle */}
             <Button
               variant="ghost"
               size="icon"
@@ -75,6 +77,11 @@ export function Navbar({ theme, onThemeToggle }: NavbarProps) {
               <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
               <span className="sr-only">Toggle theme</span>
             </Button>
+
+            {/* Account Menu (Desktop) */}
+            <div className="hidden md:block">
+              <AccountMenu />
+            </div>
 
             {/* Mobile Menu Toggle */}
             <Button
@@ -97,6 +104,12 @@ export function Navbar({ theme, onThemeToggle }: NavbarProps) {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t animate-in slide-in-from-top-5">
             <div className="flex flex-col gap-2">
+              {/* Account Menu (Mobile) */}
+              <div className="px-2 pb-4 border-b">
+                <AccountMenu />
+              </div>
+
+              {/* Navigation Links */}
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
