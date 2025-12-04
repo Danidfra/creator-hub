@@ -130,9 +130,11 @@ class HomeStore {
     const { artistPubkey } = this.config;
 
     // Build filters for all home data
-    // CRITICAL: All filters MUST include authors: [artistPubkey] to prevent
-    // receiving events from the entire network
+    // Split into two categories:
+    // A) Creator-owned content: MUST include authors: [artistPubkey]
+    // B) Fan/community content: MUST NOT restrict by author (filter by tags only)
     const filters: NostrFilter[] = [
+      // ========== CREATOR-OWNED CONTENT ==========
       // Profile
       { kinds: [0], authors: [artistPubkey], limit: 1 },
 
@@ -151,18 +153,18 @@ class HomeStore {
       // Creative Lab (long-form)
       { kinds: [30023], authors: [artistPubkey], limit: 12 },
 
-      // Polls (creator-authored)
+      // Poll questions (creator-authored)
       { kinds: [34189], authors: [artistPubkey], limit: 3 },
 
-      // Poll votes (creator-authored polls only - votes are from fans)
-      // NOTE: This fetches votes on the creator's polls, not all network votes
-      { kinds: [8879], authors: [artistPubkey], '#t': ['poll-vote'], limit: 100 },
+      // ========== FAN/COMMUNITY CONTENT ==========
+      // Q&A questions (from ANY user, not just creator)
+      { kinds: [1], '#t': ['qa', 'question'], limit: 50 },
 
-      // Q&A (creator-authored answers)
-      { kinds: [1], authors: [artistPubkey], '#t': ['qa', 'question'], limit: 10 },
+      // Fan wall messages (from ANY user, not just creator)
+      { kinds: [1], '#t': ['fan-wall', 'message'], limit: 50 },
 
-      // Fan messages (creator-authored messages to fans)
-      { kinds: [1], authors: [artistPubkey], '#t': ['fan-wall', 'message'], limit: 10 },
+      // Poll votes (from ANY user voting on creator's polls)
+      { kinds: [8879], '#t': ['poll-vote'], limit: 200 },
     ];
 
     // Subscribe

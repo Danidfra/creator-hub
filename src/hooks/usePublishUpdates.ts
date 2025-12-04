@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
-import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
+import { SimpleSigner, Nip07Signer, createEventTemplate } from '@/lib/nostr-signer';
 import type {
   NewUpdateInput,
   NewQuestionInput,
@@ -9,7 +9,8 @@ import type {
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
 
-const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
+// Artist pubkey for creator-owned content (updates/news)
+const ARTIST_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
 export interface UsePublishUpdateResult {
   publish: (input: NewUpdateInput) => Promise<PublishResult>;
@@ -34,6 +35,7 @@ export interface UsePublishFanMessageResult {
 
 /**
  * Hook to publish update/news events (kind 1)
+ * Creator-owned content - uses artist pubkey
  */
 export function usePublishUpdate(): UsePublishUpdateResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,7 +47,7 @@ export function usePublishUpdate(): UsePublishUpdateResult {
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      const signer = new SimpleSigner({ pubkey: ARTIST_PUBKEY });
       
       // Get shared pool from homeStore (reuses existing WebSocket connections)
       const pool = homeStore.getPublisher();
@@ -102,6 +104,7 @@ export function usePublishUpdate(): UsePublishUpdateResult {
 
 /**
  * Hook to publish Q&A questions (kind 1)
+ * Fan/community content - uses logged-in user's pubkey via NIP-07
  */
 export function usePublishQuestion(): UsePublishQuestionResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -113,7 +116,12 @@ export function usePublishQuestion(): UsePublishQuestionResult {
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      // Use NIP-07 signer for real user signatures
+      if (!Nip07Signer.isAvailable()) {
+        throw new Error('Please install a Nostr browser extension (like Alby or nos2x) to ask questions.');
+      }
+
+      const signer = new Nip07Signer();
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -128,7 +136,7 @@ export function usePublishQuestion(): UsePublishQuestionResult {
         ['t', 'question'],
       ];
 
-      // Create and sign event
+      // Create and sign event with logged-in user's key
       const eventTemplate = createEventTemplate(1, input.question, tags);
       const event = await signer.signEvent(eventTemplate);
 
@@ -169,6 +177,7 @@ export function usePublishQuestion(): UsePublishQuestionResult {
 
 /**
  * Hook to publish fan messages (kind 1)
+ * Fan/community content - uses logged-in user's pubkey via NIP-07
  */
 export function usePublishFanMessage(): UsePublishFanMessageResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -180,7 +189,12 @@ export function usePublishFanMessage(): UsePublishFanMessageResult {
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      // Use NIP-07 signer for real user signatures
+      if (!Nip07Signer.isAvailable()) {
+        throw new Error('Please install a Nostr browser extension (like Alby or nos2x) to post messages.');
+      }
+
+      const signer = new Nip07Signer();
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -195,7 +209,7 @@ export function usePublishFanMessage(): UsePublishFanMessageResult {
         ['t', 'message'],
       ];
 
-      // Create and sign event
+      // Create and sign event with logged-in user's key
       const eventTemplate = createEventTemplate(1, input.content, tags);
       const event = await signer.signEvent(eventTemplate);
 

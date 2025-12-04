@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
-import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
+import { SimpleSigner, Nip07Signer, createEventTemplate } from '@/lib/nostr-signer';
 import type {
   NewPollInput,
   VoteOnPollInput,
@@ -8,7 +8,8 @@ import type {
 } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
 
-const PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
+// Artist pubkey for creator-owned content (poll questions)
+const ARTIST_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
 
 export interface UsePublishPollResult {
   publish: (input: NewPollInput) => Promise<PublishResult>;
@@ -26,6 +27,7 @@ export interface UseVoteOnPollResult {
 
 /**
  * Hook to publish poll questions (kind 34189)
+ * Creator-owned content - uses artist pubkey
  */
 export function usePublishPoll(): UsePublishPollResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -37,7 +39,7 @@ export function usePublishPoll(): UsePublishPollResult {
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      const signer = new SimpleSigner({ pubkey: ARTIST_PUBKEY });
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -103,6 +105,7 @@ export function usePublishPoll(): UsePublishPollResult {
 
 /**
  * Hook to vote on polls (kind 8879)
+ * Fan/community content - uses logged-in user's pubkey via NIP-07
  */
 export function useVoteOnPoll(): UseVoteOnPollResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -114,7 +117,12 @@ export function useVoteOnPoll(): UseVoteOnPollResult {
     setError(null);
 
     try {
-      const signer = new SimpleSigner({ pubkey: PUBKEY });
+      // Use NIP-07 signer for real user signatures
+      if (!Nip07Signer.isAvailable()) {
+        throw new Error('Please install a Nostr browser extension (like Alby or nos2x) to vote on polls.');
+      }
+
+      const signer = new Nip07Signer();
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();
@@ -130,7 +138,7 @@ export function useVoteOnPoll(): UseVoteOnPollResult {
         ['option', input.optionKey], // Changed from 'poll-response' to 'option'
       ];
 
-      // Create and sign event
+      // Create and sign event with logged-in user's key
       const eventTemplate = createEventTemplate(8879, input.optionKey, tags);
       const event = await signer.signEvent(eventTemplate);
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,11 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useFanHubData } from '@/hooks/useFanHubData';
 import { usePublishQuestion } from '@/hooks/usePublishUpdates';
 import { usePublishFanMessage } from '@/hooks/usePublishUpdates';
 import { usePublishPoll } from '@/hooks/usePublishPolls';
 import { useVoteOnPoll } from '@/hooks/usePublishPolls';
+import { Nip07Signer } from '@/lib/nostr-signer';
 import type { FanHubPreview } from '@/lib/types';
 import {
   HelpCircle,
@@ -20,6 +22,7 @@ import {
   MessageCircle,
   Send,
   Plus,
+  AlertCircle,
 } from 'lucide-react';
 
 export function FanHub() {
@@ -27,6 +30,7 @@ export function FanHub() {
   const [messageText, setMessageText] = useState('');
   const [showPollForm, setShowPollForm] = useState(false);
   const [selectedPollOption, setSelectedPollOption] = useState<string>('');
+  const [hasNostrExtension, setHasNostrExtension] = useState(false);
 
   const { questions, fanMessages, polls, isLoading, isError, error, refresh } = useFanHubData();
   const { publish: publishQuestion, isSubmitting: questionSubmitting, error: questionError } = usePublishQuestion();
@@ -37,6 +41,11 @@ export function FanHub() {
   const latestQuestion = questions[0];
   const latestFanMessage = fanMessages[0];
   const activePoll = polls[0];
+
+  // Check for Nostr extension on mount
+  useEffect(() => {
+    setHasNostrExtension(Nip07Signer.isAvailable());
+  }, []);
 
   const handleAskQuestion = async () => {
     if (!questionText.trim()) return;
@@ -168,21 +177,50 @@ export function FanHub() {
                   <p className="text-sm text-muted-foreground mb-3">
                     Have a question? Submit it below!
                   </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Ask your question..."
-                      value={questionText}
-                      onChange={(e) => setQuestionText(e.target.value)}
-                      className="flex-1 px-4 py-2 rounded-lg border bg-background"
-                      onKeyPress={(e) => e.key === 'Enter' && handleAskQuestion()}
-                    />
-                    <Button onClick={handleAskQuestion} disabled={questionSubmitting || !questionText.trim()}>
-                      <Send className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {questionError && (
-                    <p className="text-sm text-destructive mt-2">{questionError.message}</p>
+                  {!hasNostrExtension ? (
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        To ask questions, please install a Nostr browser extension like{' '}
+                        <a
+                          href="https://getalby.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-medium hover:text-primary"
+                        >
+                          Alby
+                        </a>{' '}
+                        or{' '}
+                        <a
+                          href="https://github.com/fiatjaf/nos2x"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-medium hover:text-primary"
+                        >
+                          nos2x
+                        </a>
+                        .
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Ask your question..."
+                          value={questionText}
+                          onChange={(e) => setQuestionText(e.target.value)}
+                          className="flex-1 px-4 py-2 rounded-lg border bg-background"
+                          onKeyPress={(e) => e.key === 'Enter' && handleAskQuestion()}
+                        />
+                        <Button onClick={handleAskQuestion} disabled={questionSubmitting || !questionText.trim()}>
+                          <Send className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      {questionError && (
+                        <p className="text-sm text-destructive mt-2">{questionError.message}</p>
+                      )}
+                    </>
                   )}
                 </div>
               </CardContent>
@@ -211,38 +249,74 @@ export function FanHub() {
                 ) : activePoll ? (
                   <>
                     <p className="font-medium">{activePoll.question}</p>
-                    <div className="space-y-3">
-                      {activePoll.options.map((option) => {
-                        const percentage = activePoll.totalVotes > 0
-                          ? (option.votes / activePoll.totalVotes) * 100
-                          : 0;
-                        const isSelected = selectedPollOption === option.key;
+                    {!hasNostrExtension ? (
+                      <>
+                        <div className="space-y-3">
+                          {activePoll.options.map((option) => {
+                            const percentage = activePoll.totalVotes > 0
+                              ? (option.votes / activePoll.totalVotes) * 100
+                              : 0;
 
-                        return (
-                          <button
-                            key={option.key}
-                            onClick={() => handleVote(activePoll.eventId, option.key)}
-                            className={`w-full text-left space-y-2 p-3 rounded-lg border transition-all ${
-                              isSelected
-                                ? 'border-accent bg-accent/10'
-                                : 'hover:border-accent/50'
-                            }`}
-                            disabled={voteSubmitting || isSelected}
-                          >
-                            <div className="flex justify-between text-sm">
-                              <span>{option.label}</span>
-                              <span className="text-muted-foreground font-medium">
-                                {percentage.toFixed(0)}%
-                              </span>
-                            </div>
-                            <Progress value={percentage} className="h-2" />
-                            <div className="text-xs text-muted-foreground">
-                              {option.votes} votes
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                            return (
+                              <div
+                                key={option.key}
+                                className="w-full text-left space-y-2 p-3 rounded-lg border opacity-60"
+                              >
+                                <div className="flex justify-between text-sm">
+                                  <span>{option.label}</span>
+                                  <span className="text-muted-foreground font-medium">
+                                    {percentage.toFixed(0)}%
+                                  </span>
+                                </div>
+                                <Progress value={percentage} className="h-2" />
+                                <div className="text-xs text-muted-foreground">
+                                  {option.votes} votes
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <Alert className="mt-3">
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription className="text-xs">
+                            Install a Nostr extension to vote
+                          </AlertDescription>
+                        </Alert>
+                      </>
+                    ) : (
+                      <div className="space-y-3">
+                        {activePoll.options.map((option) => {
+                          const percentage = activePoll.totalVotes > 0
+                            ? (option.votes / activePoll.totalVotes) * 100
+                            : 0;
+                          const isSelected = selectedPollOption === option.key;
+
+                          return (
+                            <button
+                              key={option.key}
+                              onClick={() => handleVote(activePoll.eventId, option.key)}
+                              className={`w-full text-left space-y-2 p-3 rounded-lg border transition-all ${
+                                isSelected
+                                  ? 'border-accent bg-accent/10'
+                                  : 'hover:border-accent/50'
+                              }`}
+                              disabled={voteSubmitting || isSelected}
+                            >
+                              <div className="flex justify-between text-sm">
+                                <span>{option.label}</span>
+                                <span className="text-muted-foreground font-medium">
+                                  {percentage.toFixed(0)}%
+                                </span>
+                              </div>
+                              <Progress value={percentage} className="h-2" />
+                              <div className="text-xs text-muted-foreground">
+                                {option.votes} votes
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                     <div className="pt-2 text-sm text-muted-foreground">
                       {activePoll.totalVotes} votes •{' '}
                       {activePoll.endDate &&
@@ -336,24 +410,53 @@ export function FanHub() {
                   <p className="text-sm text-muted-foreground mb-3">
                     Leave a message for community
                   </p>
-                  <div className="space-y-3">
-                    <textarea
-                      placeholder="Share your thoughts..."
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      className="w-full px-4 py-3 rounded-lg border bg-background min-h-[100px] resize-none"
-                    />
-                    <Button
-                      onClick={handlePostMessage}
-                      disabled={messageSubmitting || !messageText.trim()}
-                      className="w-full md:w-auto"
-                    >
-                      <Send className="mr-2 h-4 w-4" />
-                      Post Message
-                    </Button>
-                  </div>
-                  {messageError && (
-                    <p className="text-sm text-destructive mt-2">{messageError.message}</p>
+                  {!hasNostrExtension ? (
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        To post messages, please install a Nostr browser extension like{' '}
+                        <a
+                          href="https://getalby.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-medium hover:text-primary"
+                        >
+                          Alby
+                        </a>{' '}
+                        or{' '}
+                        <a
+                          href="https://github.com/fiatjaf/nos2x"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-medium hover:text-primary"
+                        >
+                          nos2x
+                        </a>
+                        .
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <>
+                      <div className="space-y-3">
+                        <textarea
+                          placeholder="Share your thoughts..."
+                          value={messageText}
+                          onChange={(e) => setMessageText(e.target.value)}
+                          className="w-full px-4 py-3 rounded-lg border bg-background min-h-[100px] resize-none"
+                        />
+                        <Button
+                          onClick={handlePostMessage}
+                          disabled={messageSubmitting || !messageText.trim()}
+                          className="w-full md:w-auto"
+                        >
+                          <Send className="mr-2 h-4 w-4" />
+                          Post Message
+                        </Button>
+                      </div>
+                      {messageError && (
+                        <p className="text-sm text-destructive mt-2">{messageError.message}</p>
+                      )}
+                    </>
                   )}
                 </CardContent>
               </Card>

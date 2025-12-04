@@ -1,6 +1,31 @@
 import type { NostrEvent } from './types';
 
 /**
+ * NIP-07 window.nostr interface
+ */
+interface NostrWindow extends Window {
+  nostr?: {
+    getPublicKey(): Promise<string>;
+    signEvent(event: {
+      kind: number;
+      created_at: number;
+      tags: string[][];
+      content: string;
+    }): Promise<{
+      id: string;
+      pubkey: string;
+      created_at: number;
+      kind: number;
+      tags: string[][];
+      content: string;
+      sig: string;
+    }>;
+  };
+}
+
+declare const window: NostrWindow;
+
+/**
  * Configuration for signing events
  */
 interface SignerConfig {
@@ -9,8 +34,55 @@ interface SignerConfig {
 }
 
 /**
- * Simple event signer for development
- * In production, use NIP-07 or other secure signing methods
+ * NIP-07 Signer - uses browser extension for real signatures
+ */
+export class Nip07Signer {
+  /**
+   * Sign a Nostr event using NIP-07 browser extension
+   */
+  async signEvent(event: Omit<NostrEvent, 'id' | 'sig' | 'pubkey'>): Promise<NostrEvent> {
+    if (!window.nostr) {
+      throw new Error('Nostr extension not found. Please install a Nostr browser extension like Alby or nos2x.');
+    }
+
+    try {
+      // Sign with browser extension
+      const signedEvent = await window.nostr.signEvent({
+        kind: event.kind,
+        created_at: event.created_at,
+        tags: event.tags,
+        content: event.content,
+      });
+
+      return signedEvent;
+    } catch (error) {
+      console.error('[Nip07Signer] Failed to sign event:', error);
+      throw new Error('Failed to sign event. Please check your Nostr extension.');
+    }
+  }
+
+  /**
+   * Get the public key from extension
+   */
+  async getPubkey(): Promise<string> {
+    if (!window.nostr) {
+      throw new Error('Nostr extension not found');
+    }
+
+    return await window.nostr.getPublicKey();
+  }
+
+  /**
+   * Check if NIP-07 extension is available
+   */
+  static isAvailable(): boolean {
+    return typeof window !== 'undefined' && !!window.nostr;
+  }
+}
+
+/**
+ * Simple event signer for development/testing
+ * DEPRECATED: Use Nip07Signer for production
  */
 export class SimpleSigner {
   constructor(private config: SignerConfig) {}
