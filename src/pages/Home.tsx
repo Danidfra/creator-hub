@@ -25,7 +25,7 @@ export function Home() {
     isLoading,
     isError,
     error,
-    profile,
+    profile, // This is ALWAYS the app creator's profile (CREATOR_PUBKEY), never the logged-in user
     featuredWorks,
     latestWorks,
     latestUpdates,
@@ -36,8 +36,9 @@ export function Home() {
     refresh,
   } = useHomeData();
 
-  // Use mock profile as fallback for now (until Nostr profile is loaded)
-  const displayProfile = profile || mockProfile;
+  // Use creator profile from Nostr or fallback to mock data
+  // IMPORTANT: This is ALWAYS the app creator, never the logged-in user
+  const creatorProfile = profile || mockProfile;
 
   // Error state
   if (isError) {
@@ -64,8 +65,8 @@ export function Home() {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
+      {/* Hero Section - FULL SCREEN - ALWAYS shows app creator (CREATOR_PUBKEY), never logged-in user */}
+      <section className="relative overflow-hidden min-h-screen flex items-center">
         {/* Animated Background */}
         <div className="absolute inset-0 -z-10">
           <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-accent/10 to-background" />
@@ -75,54 +76,54 @@ export function Home() {
           <div className="absolute inset-0 opacity-[0.015] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIj48ZmVUdXJidWxlbmNlIGJhc2VGcmVxdWVuY3k9Ii43NSIgc3RpdGNoVGlsZXM9InN0aXRjaCIgdHlwZT0iZnJhY3RhbE5vaXNlIi8+PGZlQ29sb3JNYXRyaXggdHlwZT0ic2F0dXJhdGUiIHZhbHVlcz0iMCIvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbHRlcj0idXJsKCNhKSIvPjwvc3ZnPg==')]" />
         </div>
 
-        <div className="container mx-auto px-4 py-20 md:py-32">
+        <div className="container mx-auto px-4 py-20 md:py-32 w-full">
           <div className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
-            {/* Avatar with glow */}
+            {/* Avatar with glow - ALWAYS app creator */}
             <div className="relative group">
               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-primary via-accent to-primary blur-2xl opacity-50 group-hover:opacity-75 transition-opacity animate-pulse" />
-              {isLoading && !displayProfile.avatar ? (
+              {isLoading && !creatorProfile.avatar ? (
                 <Skeleton className="relative w-32 h-32 md:w-40 md:h-40 rounded-full" />
               ) : (
                 <div className="relative w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-primary/30 shadow-2xl shadow-primary/20">
                   <img
-                    src={displayProfile.avatar}
-                    alt={displayProfile.name}
+                    src={creatorProfile.avatar}
+                    alt={creatorProfile.name}
                     className="w-full h-full object-cover"
                   />
                 </div>
               )}
             </div>
 
-            {/* Name and tagline */}
+            {/* Name and tagline - ALWAYS app creator */}
             <div className="space-y-4">
-              {isLoading && !displayProfile.name ? (
+              {isLoading && !creatorProfile.name ? (
                 <Skeleton className="h-16 w-64 mx-auto" />
               ) : (
                 <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
                   <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient">
-                    {displayProfile.name}
+                    {creatorProfile.name}
                   </span>
                 </h1>
               )}
-              {isLoading && !displayProfile.tagline ? (
+              {isLoading && !creatorProfile.tagline ? (
                 <Skeleton className="h-8 w-96 mx-auto" />
               ) : (
                 <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl">
-                  {displayProfile.tagline}
+                  {creatorProfile.tagline}
                 </p>
               )}
             </div>
 
-            {/* Role badges */}
+            {/* Role badges - ALWAYS app creator */}
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {isLoading && displayProfile.roles.length === 0 ? (
+              {isLoading && creatorProfile.roles.length === 0 ? (
                 <>
                   <Skeleton className="h-8 w-24" />
                   <Skeleton className="h-8 w-28" />
                   <Skeleton className="h-8 w-32" />
                 </>
               ) : (
-                displayProfile.roles.map((role) => (
+                creatorProfile.roles.map((role) => (
                   <Badge
                     key={role}
                     variant="secondary"
@@ -153,10 +154,10 @@ export function Home() {
               </Button>
             </div>
 
-            {/* Social Links */}
-            {displayProfile.socialLinks.length > 0 && (
+            {/* Social Links - ALWAYS app creator */}
+            {creatorProfile.socialLinks.length > 0 && (
               <div className="pt-6">
-                <SocialLinks links={displayProfile.socialLinks} />
+                <SocialLinks links={creatorProfile.socialLinks} />
               </div>
             )}
           </div>

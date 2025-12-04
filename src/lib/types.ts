@@ -244,7 +244,7 @@ export interface VoteOnPollInput {
  * Internal store state
  */
 export interface HomeStoreState {
-  profile?: ArtistProfile;
+  creatorProfile?: ArtistProfile; // ALWAYS the app creator's profile (CREATOR_PUBKEY only)
   worksById: Record<string, WorkSummary>;
   updatesById: Record<string, UpdateNote>;
   creativeLabById: Record<string, CreativeLabHighlight>;

@@ -36,7 +36,7 @@ class HomeStore {
 
   private getInitialState(): HomeStoreState {
     return {
-      profile: undefined,
+      creatorProfile: undefined,
       worksById: {},
       updatesById: {},
       creativeLabById: {},
@@ -136,8 +136,8 @@ class HomeStore {
     // B) Fan/community content: MUST filter by creator tag to scope to this app
     const filters: NostrFilter[] = [
       // ========== CREATOR-OWNED CONTENT ==========
-      // Profile
-      { kinds: [0], authors: [artistPubkey], limit: 1 },
+      // Creator Profile (MUST be from CREATOR_PUBKEY only)
+      { kinds: [0], authors: [CREATOR_PUBKEY], limit: 1 },
 
       // Works
       { kinds: [31001], authors: [artistPubkey], limit: 24 },
@@ -203,13 +203,20 @@ class HomeStore {
 
       switch (event.kind) {
         case 0: {
+          // CRITICAL: Only accept profiles from CREATOR_PUBKEY
+          if (event.pubkey !== CREATOR_PUBKEY) {
+            console.warn('[HomeStore] Ignoring profile from non-creator pubkey:', event.pubkey);
+            break;
+          }
+          
           const profile = parseProfile(event);
           if (profile) {
             // Only update if newer or doesn't exist
-            if (!this.state.profile || event.created_at > (this.state.profile as any).created_at) {
-              this.state.profile = profile;
-              (this.state.profile as any).created_at = event.created_at;
+            if (!this.state.creatorProfile || event.created_at > (this.state.creatorProfile as any).created_at) {
+              this.state.creatorProfile = profile;
+              (this.state.creatorProfile as any).created_at = event.created_at;
               didUpdate = true;
+              console.log('[HomeStore] Creator profile updated:', profile.name);
             }
           }
           break;

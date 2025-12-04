@@ -35,7 +35,7 @@ export function useHomeData(): UseHomeDataResult {
 
   // Derive UI-ready data from state
   const {
-    profile,
+    creatorProfile,
     worksById,
     updatesById,
     creativeLabById,
@@ -91,16 +91,16 @@ export function useHomeData(): UseHomeDataResult {
       .sort((a, b) => b.createdAt - a.createdAt)[0],
   };
 
-  // Map profile to creator profile
-  const creatorProfile: CreatorProfile | null = profile
-    ? mapArtistProfileToCreatorProfile(profile)
+  // Map creator profile (ALWAYS from CREATOR_PUBKEY) to UI-friendly format
+  const mappedCreatorProfile: CreatorProfile | null = creatorProfile
+    ? mapArtistProfileToCreatorProfile(creatorProfile)
     : null;
 
   return {
     isLoading,
     isError,
     error,
-    profile: creatorProfile,
+    profile: mappedCreatorProfile, // This is ALWAYS the app creator, never the logged-in user
     featuredWorks,
     latestWorks,
     latestUpdates,
