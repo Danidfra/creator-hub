@@ -12,6 +12,7 @@ import { useHomeData } from '@/hooks/useHomeData';
 import { useAuth } from '@/hooks/useAuth';
 import { usePublishProfile } from '@/hooks/usePublishProfile';
 import { isCreator } from '@/lib/config';
+import { homeStore } from '@/lib/home-store';
 import { Calendar, AlertCircle, RefreshCw, ExternalLink, Edit2, Save, X, Plus, Trash2 } from 'lucide-react';
 
 export function About() {
@@ -37,8 +38,6 @@ export function About() {
     if (!profile) return;
     
     // Get raw metadata from homeStore to access ALL original fields
-    const homeStoreModule = require('@/lib/home-store');
-    const homeStore = homeStoreModule.homeStore;
     const rawEvent = homeStore.getCreatorProfileEvent();
     
     let aboutValue = profile.bio || '';
