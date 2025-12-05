@@ -5,6 +5,7 @@ import { CREATOR_PUBKEY, isCreator } from '@/lib/config';
 import { useAuth } from './useAuth';
 import type { PublishResult, NostrEvent } from '@/lib/types';
 import { toError } from '@/lib/error-utils';
+import { filterEmptyFields } from '@/lib/utils';
 
 /**
  * Profile metadata input for kind 0 event
@@ -118,11 +119,20 @@ export function usePublishProfile(): UsePublishProfileResult {
 
       // Fields array - only update if explicitly provided
       if (metadata.fields !== undefined) {
-        if (metadata.fields.length > 0) {
-          newMetadata.fields = metadata.fields;
+        // Filter out any empty entries (where both label and value are empty)
+        const filteredFields = filterEmptyFields(metadata.fields);
+        
+        if (filteredFields && filteredFields.length > 0) {
+          newMetadata.fields = filteredFields;
         } else {
-          // If explicitly cleared, remove it
+          // If no valid fields remain after filtering, remove the property
           delete newMetadata.fields;
+        }
+      } else {
+        // Fields not provided - preserve existing fields from previous metadata
+        // This ensures we don't accidentally remove fields when user doesn't modify them
+        if (existingMetadata.fields) {
+          newMetadata.fields = existingMetadata.fields;
         }
       }
 

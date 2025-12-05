@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePublishProfile } from '@/hooks/usePublishProfile';
 import { isCreator } from '@/lib/config';
 import { homeStore } from '@/lib/home-store';
+import { filterEmptyFields } from '@/lib/utils';
 import { Calendar, AlertCircle, RefreshCw, ExternalLink, Edit2, Save, X, Plus, Trash2 } from 'lucide-react';
 
 export function About() {
@@ -77,12 +78,15 @@ export function About() {
   // Save profile
   const handleSaveProfile = async () => {
     try {
+      // Filter out empty fields before publishing
+      const filteredFields = filterEmptyFields(formData.fields);
+      
       const result = await publish({
         name: formData.name,
         about: formData.about,
         picture: formData.picture || undefined,
         nip05: formData.nip05 || undefined,
-        fields: formData.fields.length > 0 ? formData.fields : undefined,
+        fields: filteredFields,
       });
 
       if (result.ok) {

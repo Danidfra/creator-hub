@@ -28,6 +28,7 @@ const SOCIAL_PLATFORM_MAP: Record<string, { type: CreatorProfile['socialLinks'][
 /**
  * Parse fields array from kind 0 metadata
  * Fields format: [["label", "value"], ["label", "value"], ...]
+ * Filters out any empty or invalid entries
  */
 function parseSocialLinksFromFields(fields?: string[][]): CreatorProfile['socialLinks'] {
   if (!fields || !Array.isArray(fields)) return [];
@@ -38,10 +39,15 @@ function parseSocialLinksFromFields(fields?: string[][]): CreatorProfile['social
     if (!Array.isArray(field) || field.length < 2) continue;
 
     const [rawLabel, rawValue] = field;
+    
+    // Skip empty entries (both label and value are empty)
     if (!rawLabel || !rawValue) continue;
-
+    
     const label = rawLabel.trim().toLowerCase();
     const value = rawValue.trim();
+    
+    // Skip if both are empty after trimming
+    if (!label || !value) continue;
 
     // Check if it's a known platform
     const platform = SOCIAL_PLATFORM_MAP[label];
