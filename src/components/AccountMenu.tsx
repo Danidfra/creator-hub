@@ -28,7 +28,7 @@ export function AccountMenu() {
             rel="noopener noreferrer"
             className="hidden sm:block text-xs text-muted-foreground hover:text-primary transition-colors"
           >
-            Get Nostr Extension
+            Get Extension
           </a>
         )}
         <Button
@@ -37,12 +37,15 @@ export function AccountMenu() {
           variant="default"
           size="sm"
           className="gap-2"
+          title={hasNostrExtension ? 'Login with Nostr' : 'Install a Nostr extension first'}
         >
           <Zap className="h-4 w-4" />
           <span className="hidden sm:inline">
-            {isLoading ? 'Connecting...' : 'Login with Nostr'}
+            {isLoading ? 'Connecting...' : 'Connect Nostr'}
           </span>
-          <span className="sm:hidden">Login</span>
+          <span className="sm:hidden">
+            {isLoading ? '...' : 'Connect'}
+          </span>
         </Button>
       </div>
     );
