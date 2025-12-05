@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { homeStore } from '@/lib/home-store';
-import { SimpleSigner, createEventTemplate } from '@/lib/nostr-signer';
+import { Nip07Signer, createEventTemplate } from '@/lib/nostr-signer';
 import { CREATOR_PUBKEY, getCreatorTag, isCreator } from '@/lib/config';
 import { useAuth } from './useAuth';
 import type {
@@ -36,7 +36,8 @@ export function usePublishWork(): UsePublishWorkResult {
         throw new Error('Only the app owner can publish works.');
       }
 
-      const signer = new SimpleSigner({ pubkey: CREATOR_PUBKEY });
+      // Use NIP-07 signer for real signatures via browser extension
+      const signer = new Nip07Signer();
       
       // Get shared pool from homeStore
       const pool = homeStore.getPublisher();

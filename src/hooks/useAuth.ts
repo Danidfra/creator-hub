@@ -113,22 +113,28 @@ export function useAuth(): UseAuthResult {
     }
 
     // Subscribe to user's profile (kind 0)
+    // FIXED: Pass handlers as an object with onEvent, onEose, onError
     const unsub = poolRef.current.subscribe(
       [{ kinds: [0], authors: [pubkey], limit: 1 }],
-      (event) => {
-        const profile = parseProfile(event);
-        setState((prev) => ({
-          ...prev,
-          profile,
-          isLoading: false,
-        }));
-      },
-      (error) => {
-        console.error('[Auth] Failed to fetch user profile:', error);
-        setState((prev) => ({
-          ...prev,
-          isLoading: false,
-        }));
+      {
+        onEvent: (event) => {
+          const profile = parseProfile(event);
+          setState((prev) => ({
+            ...prev,
+            profile,
+            isLoading: false,
+          }));
+        },
+        onEose: () => {
+          console.log('[Auth] User profile loaded');
+        },
+        onError: (error) => {
+          console.error('[Auth] Failed to fetch user profile:', error);
+          setState((prev) => ({
+            ...prev,
+            isLoading: false,
+          }));
+        },
       }
     );
 
