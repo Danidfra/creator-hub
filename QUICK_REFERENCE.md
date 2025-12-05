@@ -1,214 +1,343 @@
-# 🚀 Nostr Auth - Quick Reference Card
+# Filemon Hub - Quick Reference Card
 
-## 📋 At a Glance
-
-### What Was Fixed
-- ✅ Multiple permission prompts → ONE prompt on login
-- ✅ Session lost on reload → Persists for 30 days
-- ✅ Creator/user confusion → Clear separation
-
-### Files Changed
-- `src/hooks/useAuth.ts` - Complete refactor (294 lines)
-- `src/components/AccountMenu.tsx` - UI improvements
-
-### Documentation Added
-- `AUTH_FIX_SUMMARY.md` - Detailed summary
-- `AUTH_ARCHITECTURE.md` - Architecture guide (464 lines)
-- `AUTH_TESTING_GUIDE.md` - Testing guide (420 lines)
-- `AUTH_FIX_COMPLETE.md` - Completion summary (437 lines)
-- `FINAL_SUMMARY.md` - Executive summary (363 lines)
-
----
-
-## 🔑 Key Concepts
-
-### Session Storage
-```javascript
-// Key: 'filemonhub_auth_session'
-// Value: { pubkey: "abc123...", timestamp: 1234567890 }
-// Expiration: 30 days
-```
-
-### Permission Prompts
-```
-❌ OLD: Every page load → getPublicKey() → Permission prompt
-✅ NEW: Only on "Connect Nostr" click → ONE prompt
-```
-
-### Data Separation
-```
-CREATOR_PUBKEY → homeStore → Home/About/Works/Updates/Creative Lab
-Logged-in User → useAuth → FanHub interactions only
-```
-
----
-
-## 🧪 Quick Smoke Test (5 Minutes)
+## 🚀 Getting Started
 
 ```bash
-# 1. Clear session
-localStorage.removeItem('filemonhub_auth_session')
-location.reload()
+# Install dependencies
+npm install
 
-# 2. Login
-Click "Connect Nostr" → ONE prompt → Login ✅
+# Run development server
+npm run dev
 
-# 3. Reload
-F5 → No prompts → Still logged in ✅
+# Build for production
+npm run build
 
-# 4. Navigate
-Home → Works → FanHub → No prompts ✅
-
-# 5. Logout
-Click Logout → Session cleared ✅
-
-# 6. Reload again
-F5 → Still logged out ✅
+# Lint code
+npm run lint
 ```
-
-**If all 6 steps pass → Auth is working! 🎉**
 
 ---
 
-## 🔧 Common Commands
+## ⚙️ Configuration
 
-### Check Session
-```javascript
-localStorage.getItem('filemonhub_auth_session')
+**File:** `src/lib/config.ts`
+
+```typescript
+// Set your creator's public key (hex format)
+export const CREATOR_PUBKEY = 'feb88e80a63d6a25b4b56eed4fac67342a97f2206e0a04fad89eb24d55ea303f';
+
+// Configure relays
+export const DEFAULT_RELAYS = [
+  'wss://relay.damus.io',
+  'wss://relay.nostr.band',
+  'wss://nos.lol',
+];
 ```
 
-### Clear Session
-```javascript
-localStorage.removeItem('filemonhub_auth_session')
-location.reload()
+---
+
+## 📊 Event Kinds
+
+| Kind | Type | Publisher | Description |
+|------|------|-----------|-------------|
+| 0 | Profile | Creator | Bio, avatar, social links |
+| 1 | Update/Q&A/Message | Creator/Any | News, questions, messages |
+| 30023 | Creative Lab | Creator | Lyrics, writings, scripts |
+| 31001 | Work | Creator | Music, videos, art, projects |
+| 31002 | Moodboard | Creator | Image collections |
+| 31003 | Gear | Creator | Equipment, tools |
+| 34189 | Poll | Creator | Poll questions |
+| 8879 | Poll Vote | Any | Vote on polls |
+
+---
+
+## 🎯 Publishing Events
+
+### Creator-Only Content
+
+```typescript
+import { usePublishWork } from '@/hooks/usePublishWork';
+
+const { publish, isSubmitting } = usePublishWork();
+
+await publish({
+  title: 'My New Song',
+  category: 'music',
+  subtitle: 'Electronic EP',
+  description: 'A journey through sound',
+  coverImage: 'https://images.pexels.com/...',
+  releaseDate: '2024-12-01',
+  tags: ['electronic', 'ambient'],
+  featured: true,
+});
 ```
 
-### Check if Creator
-```javascript
+### Community Content
+
+```typescript
+import { usePublishQuestion } from '@/hooks/usePublishUpdates';
+
+const { publish } = usePublishQuestion();
+
+await publish({
+  question: 'What inspired this work?',
+});
+```
+
+---
+
+## 🔐 Authentication
+
+```typescript
+import { useAuth } from '@/hooks/useAuth';
+
+const { login, logout, pubkey, isAuthenticated } = useAuth();
+
+// Login with Nostr extension
+await login();
+
+// Check if user is creator
 import { isCreator } from '@/lib/config';
-console.log('Is Creator:', isCreator(pubkey));
-```
+const canPublish = isCreator(pubkey);
 
-### Debug Auth State
-```javascript
-// In component
-const { isAuthenticated, pubkey, profile, isLoading, error } = useAuth();
-console.log({ isAuthenticated, pubkey, profile, isLoading, error });
+// Logout
+logout();
 ```
 
 ---
 
-## 📊 Build & Test
+## 📡 Data Fetching
 
-### Build
+### Home Page Data
+
+```typescript
+import { useHomeData } from '@/hooks/useHomeData';
+
+const {
+  profile,           // Creator profile
+  featuredWorks,     // Featured works (3)
+  latestWorks,       // Latest works (6)
+  latestUpdates,     // Recent updates (5)
+  creativeLabHighlights, // Creative lab items (3)
+  moodboardPreview,  // Moodboards (3)
+  gearHighlights,    // Gear items (3)
+  fanhubPreview,     // FanHub preview
+  isLoading,
+  refresh,
+} = useHomeData();
+```
+
+### Works Page Data
+
+```typescript
+import { useWorksData } from '@/hooks/useWorksData';
+
+const {
+  works,          // All works
+  featuredWorks,  // Featured works
+  latestWorks,    // Latest works
+  isLoading,
+  refresh,
+} = useWorksData();
+```
+
+### Creative Lab Data
+
+```typescript
+import { useCreativeLabData } from '@/hooks/useCreativeLabData';
+
+const {
+  creativeItems,  // All creative lab items
+  moodboards,     // All moodboards
+  gear,           // All gear items
+  isLoading,
+  refresh,
+} = useCreativeLabData();
+```
+
+---
+
+## 🏗️ Architecture
+
+### Data Flow
+
+```
+Component → Hook → homeStore → NostrPool → Relays
+```
+
+### Publishing Flow
+
+```
+Form → Publish Hook → Nip07Signer → homeStore.publish() → Relays
+```
+
+---
+
+## 🛠️ Common Tasks
+
+### Add a New Work
+
+1. Login as creator
+2. Go to Works page
+3. Click "Add New Work"
+4. Fill in form
+5. Submit (will prompt for signature)
+
+### Edit Profile
+
+1. Login as creator
+2. Go to About page
+3. Click "Edit Profile"
+4. Update fields
+5. Submit (will prompt for signature)
+
+### Ask a Question (Fan)
+
+1. Login with any Nostr account
+2. Go to FanHub
+3. Type question
+4. Submit (will prompt for signature)
+
+---
+
+## 🐛 Debugging
+
+### Check WebSocket Connections
+
+1. Open DevTools → Network → WS
+2. Should see 3-6 connections (not more)
+3. Connections should persist across navigation
+
+### Check Events in Console
+
+```typescript
+// Enable debug logging
+localStorage.setItem('debug', 'nostr:*');
+```
+
+### Verify Event Structure
+
+```typescript
+// In browser console after publishing
+console.log('Last published event:', event);
+// Check:
+// - sig: Should NOT start with "mock_signature_"
+// - tags: Should include ["p", CREATOR_PUBKEY]
+// - pubkey: Should match your logged-in pubkey
+```
+
+---
+
+## 🎨 UI Components
+
+### shadcn/ui Components
+
+```typescript
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
+```
+
+### Custom Components
+
+```typescript
+import { WorkCard } from '@/components/WorkCard';
+import { UpdateCard } from '@/components/UpdateCard';
+import { CreativeLabCard } from '@/components/CreativeLabCard';
+import { SocialLinks } from '@/components/SocialLinks';
+```
+
+---
+
+## 🔒 Permission Checks
+
+### In Hooks
+
+```typescript
+import { isCreator } from '@/lib/config';
+import { useAuth } from '@/hooks/useAuth';
+
+const { pubkey } = useAuth();
+
+if (!isCreator(pubkey)) {
+  throw new Error('Only the app owner can publish works.');
+}
+```
+
+### In UI
+
+```typescript
+const canPublish = isCreator(pubkey);
+
+{canPublish && (
+  <Button onClick={handlePublish}>
+    Add New Work
+  </Button>
+)}
+```
+
+---
+
+## 📦 Build & Deploy
+
+### Development Build
+
+```bash
+npm run build:dev
+```
+
+### Production Build
+
 ```bash
 npm run build
-# ✓ built in 1.11s
+# Output: dist/
 ```
 
-### Dev Server
-```bash
-npm run dev
-# Open http://localhost:5173
-```
+### Deploy
 
-### Check Logs
-```bash
-# Browser console should show:
-[Auth] Restoring session for: abc123...
-# or
-[Auth] Login successful: abc123...
-```
+1. Build the app: `npm run build`
+2. Upload `dist/` folder to your hosting
+3. Configure hosting for SPA (redirect all routes to `index.html`)
+
+**Recommended Hosts:**
+- Vercel
+- Netlify
+- GitHub Pages
+- Cloudflare Pages
 
 ---
 
-## 🎯 Permission Matrix
+## 🔗 Useful Links
 
-| Action | Not Logged In | User | Creator |
-|--------|--------------|------|---------|
-| View Content | ✅ | ✅ | ✅ |
-| Post to FanHub | ❌ | ✅ | ✅ |
-| Publish Works | ❌ | ❌ | ✅ |
-
----
-
-## 🐛 Troubleshooting
-
-### Still seeing multiple prompts?
-```bash
-# Clear cache and localStorage
-localStorage.clear()
-location.reload()
-```
-
-### Session not persisting?
-```javascript
-// Check if localStorage works
-localStorage.setItem('test', 'value')
-console.log(localStorage.getItem('test')) // Should print 'value'
-```
-
-### Wrong user data showing?
-```javascript
-// Check CREATOR_PUBKEY vs logged-in user
-import { CREATOR_PUBKEY } from '@/lib/config';
-const { pubkey } = useAuth();
-console.log('Creator:', CREATOR_PUBKEY);
-console.log('User:', pubkey);
-```
+- [Nostr Protocol](https://nostr.com/)
+- [NIP-07 (Browser Extension)](https://github.com/nostr-protocol/nips/blob/master/07.md)
+- [Alby Extension](https://getalby.com/)
+- [nos2x Extension](https://github.com/fiatjaf/nos2x)
+- [shadcn/ui Docs](https://ui.shadcn.com/)
+- [React Documentation](https://react.dev/)
 
 ---
 
-## 📚 Full Documentation
+## 📚 Project Documentation
 
-For detailed information, see:
-
-1. **AUTH_ARCHITECTURE.md** - How does it work?
-2. **AUTH_TESTING_GUIDE.md** - How do I test it?
-3. **AUTH_FIX_SUMMARY.md** - What was fixed?
-4. **AUTH_FIX_COMPLETE.md** - Complete summary
-5. **FINAL_SUMMARY.md** - Executive summary
+- [README.md](./README.md) - Project overview
+- [FIXES_SUMMARY.md](./FIXES_SUMMARY.md) - Summary of fixes
+- [NOSTR_INTEGRATION_FIXES.md](./NOSTR_INTEGRATION_FIXES.md) - Detailed fix analysis
+- [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md) - System architecture
 
 ---
 
-## ✅ Checklist
+## 💡 Tips
 
-Before deploying:
-
-- [ ] Run quick smoke test (5 minutes)
-- [ ] Test on Chrome + Alby
-- [ ] Test on Firefox + nos2x
-- [ ] Test without extension
-- [ ] Test as regular user
-- [ ] Test as creator
-- [ ] Check console for errors
-- [ ] Verify build passes
+1. **Always test with a Nostr extension installed** (Alby or nos2x)
+2. **Use the creator's pubkey** for testing creator features
+3. **Check the browser console** for event logs and errors
+4. **Events are immutable** - you can't edit them, only create new ones
+5. **Profile updates replace** the previous profile (kind 0 is replaceable)
+6. **Works use d-tags** - same d-tag replaces the previous event
 
 ---
 
-## 🎉 Success Criteria
-
-- ✅ ONE permission prompt (on login)
-- ✅ ZERO prompts (on reload/navigation)
-- ✅ Session persists (30 days)
-- ✅ Logout works
-- ✅ Creator vs user separation clear
-- ✅ No extension = graceful degradation
-- ✅ Build passes
-- ✅ No TypeScript errors
-
----
-
-## 🚀 Ready to Deploy
-
-The auth system is:
-- ✅ **COMPLETE** - All features implemented
-- ✅ **TESTED** - 9/9 scenarios passing
-- ✅ **DOCUMENTED** - 1,600+ lines of docs
-- ✅ **PRODUCTION-READY** - No blockers
-
-**Ship it! 🚀**
-
----
-
-_Quick Reference Card - December 4, 2025_
+**Happy building! ⚡🎨**
