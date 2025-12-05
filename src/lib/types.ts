@@ -47,6 +47,7 @@ export interface ArtistProfile {
   website?: string;
   nip05?: string;
   lud16?: string;
+  fields?: string[][]; // Custom fields array: [["label", "value"], ...]
 }
 
 /**

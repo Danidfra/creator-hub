@@ -18,7 +18,6 @@ import {
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
-import { mockProfile } from '@/lib/mockData';
 
 export function Home() {
   const {
@@ -36,9 +35,9 @@ export function Home() {
     refresh,
   } = useHomeData();
 
-  // Use creator profile from Nostr or fallback to mock data
+  // Use creator profile from Nostr - no mock fallback
   // IMPORTANT: This is ALWAYS the app creator, never the logged-in user
-  const creatorProfile = profile || mockProfile;
+  const creatorProfile = profile;
 
   // Error state
   if (isError) {
@@ -81,7 +80,7 @@ export function Home() {
             {/* Avatar with glow - ALWAYS app creator */}
             <div className="relative group">
               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-primary via-accent to-primary blur-2xl opacity-50 group-hover:opacity-75 transition-opacity animate-pulse" />
-              {isLoading && !creatorProfile.avatar ? (
+              {isLoading || !creatorProfile?.avatar ? (
                 <Skeleton className="relative w-32 h-32 md:w-40 md:h-40 rounded-full" />
               ) : (
                 <div className="relative w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-primary/30 shadow-2xl shadow-primary/20">
@@ -96,7 +95,7 @@ export function Home() {
 
             {/* Name and tagline - ALWAYS app creator */}
             <div className="space-y-4">
-              {isLoading && !creatorProfile.name ? (
+              {isLoading || !creatorProfile?.name ? (
                 <Skeleton className="h-16 w-64 mx-auto" />
               ) : (
                 <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
@@ -105,7 +104,7 @@ export function Home() {
                   </span>
                 </h1>
               )}
-              {isLoading && !creatorProfile.tagline ? (
+              {isLoading || !creatorProfile?.tagline ? (
                 <Skeleton className="h-8 w-96 mx-auto" />
               ) : (
                 <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl">
@@ -116,7 +115,7 @@ export function Home() {
 
             {/* Role badges - ALWAYS app creator */}
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {isLoading && creatorProfile.roles.length === 0 ? (
+              {isLoading || !creatorProfile?.roles || creatorProfile.roles.length === 0 ? (
                 <>
                   <Skeleton className="h-8 w-24" />
                   <Skeleton className="h-8 w-28" />
@@ -155,7 +154,7 @@ export function Home() {
             </div>
 
             {/* Social Links - ALWAYS app creator */}
-            {creatorProfile.socialLinks.length > 0 && (
+            {creatorProfile?.socialLinks && creatorProfile.socialLinks.length > 0 && (
               <div className="pt-6">
                 <SocialLinks links={creatorProfile.socialLinks} />
               </div>

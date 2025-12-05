@@ -59,6 +59,7 @@ export function parseProfile(event: NostrEvent): ArtistProfile | null {
       website: metadata.website,
       nip05: metadata.nip05,
       lud16: metadata.lud16,
+      fields: metadata.fields, // Parse fields array if present
     };
   } catch (error) {
     console.error('[Parser] Failed to parse profile:', error);

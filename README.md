@@ -30,7 +30,7 @@ Filemon Hub is a complete web application built for **ONE creator only** — not
 
 ### Current Implementation
 
-**All data is currently from mock files** (see `src/lib/mockData.ts`). In a future step, this will be replaced with Nostr integration to fetch real-time data from the Nostr network.
+**All data is fetched from Nostr in real-time**. The app connects to Nostr relays and fetches events from the configured creator's public key (CREATOR_PUBKEY). No mock data is used - everything is live from the Nostr network.
 
 ## 📁 Project Structure
 
@@ -53,7 +53,13 @@ src/
 │   ├── Updates.tsx      # News and announcements
 │   └── FanHub.tsx       # Community Q&A, polls, messages
 ├── lib/
-│   ├── mockData.ts      # All mock data (temporary)
+│   ├── config.ts        # App configuration (CREATOR_PUBKEY, relays)
+│   ├── nostr-client.ts  # Nostr relay connection and event fetching
+│   ├── nostr-signer.ts  # Nostr event signing (NIP-07)
+│   ├── parsers.ts       # Event parsers for different kinds
+│   ├── profile-utils.ts # Profile mapping utilities
+│   ├── home-store.ts    # Centralized state for home page data
+│   ├── types.ts         # TypeScript type definitions
 │   └── utils.ts         # Utility functions
 └── App.tsx              # Main app with routing
 ```
@@ -100,52 +106,34 @@ All components follow these patterns:
 - `/updates` - Updates (news feed)
 - `/fanhub` - FanHub (Q&A, polls, fan messages)
 
-## 📊 Mock Data Structure
+## 📊 Nostr Data Structure
 
-### Data Types
+### Event Kinds Used
 
-```typescript
-interface CreatorProfile {
-  name: string;
-  tagline: string;
-  bio: string;
-  avatar: string;
-  roles: string[];
-  socialLinks: { platform, url, icon }[];
-  timeline: { year, title, description }[];
-}
+- **kind 0**: Creator profile metadata (name, bio, avatar, social links via `fields` array)
+- **kind 1**: Updates/news posts (with `t=update` or `t=news` tags)
+- **kind 30023**: Long-form content for creative lab items (lyrics, scripts, writings)
+- **kind 31001**: Works/releases (music, videos, art, projects)
+- **kind 31002**: Moodboard collections
+- **kind 31003**: Gear/equipment items
+- **kind 34189**: Poll questions
+- **kind 8879**: Poll votes
+- **kind 1** (with specific tags): Q&A questions/answers and fan messages
 
-interface Work {
-  id: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  coverImage: string;
-  tags: string[];
-  featured: boolean;
-  releaseDate: string;
-  type: 'music' | 'video' | 'art' | 'project';
-}
+### Profile Data Mapping (kind 0)
 
-interface Update {
-  id: string;
-  date: string;
-  text: string;
-  badge?: string;
-}
+The creator's kind 0 profile event is parsed and mapped to:
 
-interface CreativeLabItem {
-  id: string;
-  title: string;
-  content: string;
-  type: 'lyric' | 'text' | 'script';
-  tags?: string[];
-}
+- **name** → Profile name
+- **about** → First line becomes tagline, rest becomes bio
+- **picture** → Avatar image
+- **fields** → Social links (YouTube, Instagram, Twitter, etc.)
+  - Format: `[["label", "url"], ...]`
+  - Automatically maps known platforms (youtube, instagram, x, spotify, etc.)
+  - Unknown fields are treated as custom links
+- **nip05**, **website**, **lud16** → Additional profile fields
 
-// Plus: MoodboardItem, GearItem, FanQuestion, FanMessage, Poll
-```
-
-All mock data is exported from `src/lib/mockData.ts`.
+All data structures are defined in `src/lib/types.ts`.
 
 ## 🎯 Home Page Sections
 
@@ -184,30 +172,38 @@ The Home page is the centerpiece of the app, featuring:
    - Active poll with vote percentages
    - "Go to FanHub" button
 
-## 🚀 Future: Nostr Integration
+## 🔌 Nostr Integration
 
-The app is designed to be easily upgraded with Nostr integration:
+The app is fully integrated with Nostr:
 
-### Planned Event Kinds
+### Configuration
 
-- **kind 0**: Profile metadata (name, bio, avatar, etc.)
-- **kind 1**: Updates/news posts, Q&A answers, fan messages
-- **kind 30023**: Long-form content (lyrics, scripts, blog posts)
-- **kind 31001**: Works/releases (music, videos, projects)
-- **kind 31002**: Moodboard images
-- **kind 31003**: Gear/equipment
-- **kind 34189**: Poll questions
-- **kind 8879**: Poll votes
+Set the creator's public key in `src/lib/config.ts`:
 
-### Migration Path
+```typescript
+export const CREATOR_PUBKEY = 'your-hex-pubkey-here';
+```
 
-1. Create a `useHomeData()` hook that subscribes to Nostr events
-2. Map Nostr events to the same interface as mock data
-3. Replace mock imports with the hook in each page
-4. Add real-time subscriptions for live updates
-5. Enable user interactions (voting, Q&A submission, messages)
+### Features
 
-The UI components are already separated from data sources, making this migration straightforward.
+- **Real-time data fetching** from Nostr relays
+- **Event subscriptions** for live updates
+- **NIP-07 authentication** for creator actions (publishing works, updates, etc.)
+- **Optimistic updates** for instant UI feedback
+- **Relay management** via NIP-65
+- **Centralized state** with HomeStore for efficient data caching
+
+### Publishing (Creator Only)
+
+Only the configured creator (matching CREATOR_PUBKEY) can publish:
+- New works (kind 31001)
+- Updates (kind 1 with tags)
+- Creative lab items (kind 30023)
+- Moodboards (kind 31002)
+- Gear items (kind 31003)
+- Polls (kind 34189)
+
+All other users can view content but cannot publish.
 
 ## 🎨 Design Principles
 
