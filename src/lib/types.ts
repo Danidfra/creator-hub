@@ -246,6 +246,7 @@ export interface VoteOnPollInput {
  */
 export interface HomeStoreState {
   creatorProfile?: ArtistProfile; // ALWAYS the app creator's profile (CREATOR_PUBKEY only)
+  creatorProfileEvent?: NostrEvent; // Raw kind 0 event (needed for editing to preserve all fields)
   worksById: Record<string, WorkSummary>;
   updatesById: Record<string, UpdateNote>;
   creativeLabById: Record<string, CreativeLabHighlight>;

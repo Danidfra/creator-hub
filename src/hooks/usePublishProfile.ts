@@ -65,42 +65,68 @@ export function usePublishProfile(): UsePublishProfileResult {
         throw new Error('Nostr pool not initialized. Please wait for connection.');
       }
 
-      // Get existing profile metadata to preserve unknown keys
-      const storeState = homeStore.getState();
+      // Get existing kind 0 event to preserve all metadata
+      const existingEvent = homeStore.getCreatorProfileEvent();
       let existingMetadata: Record<string, unknown> = {};
       
-      // Try to find existing kind 0 event in the store
-      // The creatorProfile should have the parsed data
-      if (storeState.creatorProfile) {
-        // We need to get the raw kind 0 event to preserve unknown keys
-        // For now, we'll start with a clean slate but preserve the structure
-        existingMetadata = {};
+      if (existingEvent) {
+        try {
+          // Parse existing metadata JSON
+          existingMetadata = JSON.parse(existingEvent.content);
+          console.log('[PublishProfile] Loaded existing metadata:', existingMetadata);
+        } catch (parseError) {
+          console.warn('[PublishProfile] Failed to parse existing metadata, starting fresh:', parseError);
+          existingMetadata = {};
+        }
       }
 
       // Build the new metadata object
-      // Merge with existing to preserve unknown keys
+      // CRITICAL: Start with existing metadata to preserve ALL fields
       const newMetadata: Record<string, unknown> = {
-        ...existingMetadata,
-        name: metadata.name,
-        about: metadata.about,
+        ...existingMetadata, // Preserve everything (including unknown keys)
       };
 
-      // Add optional fields only if provided
-      if (metadata.picture) {
-        newMetadata.picture = metadata.picture;
+      // Update ONLY the fields that were explicitly provided
+      // Required fields
+      newMetadata.name = metadata.name;
+      newMetadata.about = metadata.about;
+
+      // Optional fields - only update if provided
+      if (metadata.picture !== undefined) {
+        if (metadata.picture) {
+          newMetadata.picture = metadata.picture;
+        } else {
+          // If explicitly cleared, remove it
+          delete newMetadata.picture;
+        }
       }
 
-      if (metadata.nip05) {
-        newMetadata.nip05 = metadata.nip05;
+      if (metadata.nip05 !== undefined) {
+        if (metadata.nip05) {
+          // CRITICAL: Keep nip05 as top-level field, NOT in fields array
+          newMetadata.nip05 = metadata.nip05;
+        } else {
+          // If explicitly cleared, remove it
+          delete newMetadata.nip05;
+        }
       }
 
-      // Set bot flag (default to false if not specified)
-      newMetadata.bot = metadata.bot ?? false;
-
-      // Add fields array if provided
-      if (metadata.fields && metadata.fields.length > 0) {
-        newMetadata.fields = metadata.fields;
+      // Bot flag - preserve existing if not specified
+      if (metadata.bot !== undefined) {
+        newMetadata.bot = metadata.bot;
       }
+
+      // Fields array - only update if explicitly provided
+      if (metadata.fields !== undefined) {
+        if (metadata.fields.length > 0) {
+          newMetadata.fields = metadata.fields;
+        } else {
+          // If explicitly cleared, remove it
+          delete newMetadata.fields;
+        }
+      }
+
+      console.log('[PublishProfile] Merged metadata:', newMetadata);
 
       // Create kind 0 event
       // Kind 0 events have empty tags array

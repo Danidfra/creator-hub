@@ -36,13 +36,35 @@ export function About() {
   const handleEditClick = () => {
     if (!profile) return;
     
+    // Get raw metadata from homeStore to access ALL original fields
+    const homeStoreModule = require('@/lib/home-store');
+    const homeStore = homeStoreModule.homeStore;
+    const rawEvent = homeStore.getCreatorProfileEvent();
+    
+    let aboutValue = profile.bio || '';
+    let nip05Value = '';
+    let fieldsValue: [string, string][] = [];
+    
+    if (rawEvent) {
+      try {
+        const metadata = JSON.parse(rawEvent.content);
+        // Use the raw "about" field which contains the full text
+        // (profile.bio might have been split into tagline + bio)
+        aboutValue = metadata.about || '';
+        nip05Value = metadata.nip05 || '';
+        fieldsValue = metadata.fields || [];
+      } catch (e) {
+        console.error('Failed to parse raw metadata:', e);
+      }
+    }
+    
     // Pre-fill form with current profile data
     setFormData({
       name: profile.name || '',
-      about: profile.bio || '',
+      about: aboutValue,
       picture: profile.avatar || '',
-      nip05: '', // We'll need to get this from raw metadata
-      fields: profile.socialLinks?.map(link => [link.label, link.url] as [string, string]) || [],
+      nip05: nip05Value,
+      fields: fieldsValue,
     });
     
     setIsEditMode(true);

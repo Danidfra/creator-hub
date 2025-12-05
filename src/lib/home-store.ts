@@ -37,6 +37,7 @@ class HomeStore {
   private getInitialState(): HomeStoreState {
     return {
       creatorProfile: undefined,
+      creatorProfileEvent: undefined,
       worksById: {},
       updatesById: {},
       creativeLabById: {},
@@ -212,9 +213,9 @@ class HomeStore {
           const profile = parseProfile(event);
           if (profile) {
             // Only update if newer or doesn't exist
-            if (!this.state.creatorProfile || event.created_at > (this.state.creatorProfile as any).created_at) {
+            if (!this.state.creatorProfile || event.created_at > (this.state.creatorProfileEvent?.created_at || 0)) {
               this.state.creatorProfile = profile;
-              (this.state.creatorProfile as any).created_at = event.created_at;
+              this.state.creatorProfileEvent = event; // Store raw event for editing
               didUpdate = true;
               console.log('[HomeStore] Creator profile updated:', profile.name);
             }
@@ -442,6 +443,14 @@ class HomeStore {
    */
   getPublisher(): NostrPublisher | null {
     return this.pool;
+  }
+
+  /**
+   * Get the raw creator profile event (kind 0) for editing
+   * This is needed to preserve all metadata fields when updating
+   */
+  getCreatorProfileEvent(): NostrEvent | undefined {
+    return this.state.creatorProfileEvent;
   }
 
   /**
